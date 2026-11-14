@@ -9,7 +9,7 @@
 :root {
   /* ── 四条缓动曲线 ── */
   --ease-out-expo:     cubic-bezier(0.16, 1, 0.3, 1);    /* 主曲线：入场动画 */
-  --ease-out:          cubic-bezier(0, 0, 0.2, 1);       /* hover 缩放 0.3–0.7s */
+  --ease-out:          cubic-bezier(0.23, 1, 0.32, 1);   /* hover 缩放；比 Material 那条 (0,0,.2,1) 更有劲 */
   --ease-in-out:       cubic-bezier(0.4, 0, 0.2, 1);     /* 小型 UI 淡入淡出 0.2–0.5s */
   --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);   /* 页面级转场、大块遮罩 */
 
@@ -39,6 +39,31 @@
 [data-reveal].is-in {
   opacity: 1;
   transform: none;
+}
+
+/* ══ 按压反馈 ══
+   可点的东西被按下时必须有回应，否则界面像没在听。
+   两种：块状元素缩放，通栏/行内元素压暗——后者是因为
+   通栏元素缩放看着别扭，而且会和 [data-reveal] 抢 transform。
+
+   注意不要包进 (hover: hover)：:active 在触屏上同样要生效，
+   触屏恰恰是最需要按压反馈的地方。 */
+[data-press="scale"] {
+  transition: transform 160ms var(--ease-out-expo);
+}
+[data-press="scale"]:active {
+  transform: scale(0.97);
+}
+
+[data-press="dim"] {
+  transition: opacity 160ms var(--ease-out-expo);
+}
+[data-press="dim"]:active {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-press="scale"]:active { transform: none; }
 }
 
 /* ══ prefers-reduced-motion ══

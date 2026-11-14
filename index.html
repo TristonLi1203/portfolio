@@ -135,7 +135,7 @@
       opacity: 1;
       border-left-width: 1px;
     }
-    .lang-item:not(.is-current):hover { color: var(--ink); }
+    @media (hover: hover) and (pointer: fine) { .lang-item:not(.is-current):hover { color: var(--ink); } }
 
     /* 三角跟着一起转，用同一条主曲线，收放才像一个动作 */
     .lang-item.is-current::after {
@@ -166,14 +166,36 @@
     .hamburger-btn.open span:nth-child(2) { opacity: 0; }
     .hamburger-btn.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
 
+    /* display 是离散属性，none ↔ block 之间没有中间态，所以原来菜单是
+       "啪"地出现的。改用 visibility + opacity + transform 补间。
+       transform-origin 设在右上角：弹出层应该从触发它的地方展开，
+       而不是从自己中心（模态框才居中）。 */
     .hamburger-menu {
       position: fixed; top: 64px; right: 0;
       width: 220px; background: var(--bg);
       border-left: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
-      display: none; z-index: 199;
+      display: block; z-index: 199;
+      transform-origin: top right;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px) scale(0.98);
+      /* 这条是「退场」用的：类被移除后生效的是基础规则，所以写得更快 */
+      transition:
+        opacity    0.16s var(--ease-out-expo),
+        transform  0.18s var(--ease-out-expo),
+        visibility 0s linear 0.18s;
     }
-    .hamburger-menu.open { display: block; }
+    .hamburger-menu.open {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      /* 入场稍慢一点：用户在决定时慢，系统在响应时快 */
+      transition:
+        opacity    0.2s var(--ease-out-expo),
+        transform  0.3s var(--ease-out-expo),
+        visibility 0s linear 0s;
+    }
     .hamburger-menu a {
       display: flex; align-items: center; justify-content: space-between;
       padding: 18px 24px; font-size: 12px;
@@ -183,7 +205,7 @@
       transition: background 0.2s var(--ease-in-out);
     }
     .hamburger-menu a:last-child { border-bottom: none; }
-    .hamburger-menu a:hover { background: rgba(255,255,255,0.04); }
+    @media (hover: hover) and (pointer: fine) { .hamburger-menu a:hover { background: rgba(255,255,255,0.04); } }
     .hamburger-menu a .arrow { color: var(--ink-light); font-size: 14px; }
 
     /* ── HERO · vinyl reveal ──
@@ -380,7 +402,7 @@
       font-family: var(--sans); font-size: 11px; font-weight: 500;
       cursor: pointer;
     }
-    .edit-hud button:hover { opacity: 0.85; }
+    @media (hover: hover) and (pointer: fine) { .edit-hud button:hover { opacity: 0.85; } }
 
     /* ── DIVIDER ── */
     .section-divider { height: 1px; background: var(--border); margin: 0; }
@@ -439,6 +461,13 @@
     .work-grid.staggered .work-col:nth-child(even) { padding-top: 7vw; }
 
     .work-card { cursor: pointer; }
+    /* 焦点环只在键盘聚焦时出现，鼠标点击不出现 */
+    .work-card:focus { outline: none; }
+    .work-card:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 5px;
+      border-radius: 4px;
+    }
     .work-thumb-box {
       position: relative;
       aspect-ratio: 4 / 3;
@@ -446,15 +475,21 @@
       border-radius: 3px;
       background: #151515;
     }
-    .thumb-fill { position: absolute; inset: 0; transition: transform 0.6s var(--ease-out); }
-    .work-card:hover .thumb-fill { transform: scale(1.04); }
+    /* 基础规则 = 退场（hover 移除后生效），hover 规则 = 入场。
+       退场更快：用户在决定时慢，系统在响应时快。 */
+    .thumb-fill { position: absolute; inset: 0; transition: transform 0.25s var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) {
+      .work-card:hover .thumb-fill { transform: scale(1.04); transition-duration: 0.6s; }
+    }
     .thumb-img {
       position: absolute; inset: 0;
       width: 100%; height: 100%;
       object-fit: cover;
-      transition: transform 0.6s var(--ease-out);
+      transition: transform 0.25s var(--ease-out);
     }
-    .work-card:hover .thumb-img { transform: scale(1.04); }
+    @media (hover: hover) and (pointer: fine) {
+      .work-card:hover .thumb-img { transform: scale(1.04); transition-duration: 0.6s; }
+    }
 
     /* ── LIGHTBOX PLAYER ── */
     /* 大块遮罩用 --ease-in-out-quint：起落都慢、中段快，像一道闸门。
@@ -468,32 +503,49 @@
       padding: 5vh 5vw;
       opacity: 0;
       visibility: hidden;
+      /* visibility 用 0s + 延迟，不要跟着缓动一起补间：
+         跟着补间的话，刚打开那一瞬它还是 hidden，
+         而 hidden 的元素聚焦不了，键盘用户会掉进空档。
+         关闭时才延迟到淡出结束，避免内容瞬间消失。 */
       transition:
         opacity 0.5s var(--ease-in-out-quint),
-        visibility 0.5s var(--ease-in-out-quint);
+        visibility 0s linear 0.5s;
     }
-    .lightbox.open { opacity: 1; visibility: visible; }
+    .lightbox.open {
+      opacity: 1; visibility: visible;
+      transition:
+        opacity 0.5s var(--ease-in-out-quint),
+        visibility 0s linear 0s;
+    }
+    /* 只缩放视频本身：整块遮罩跟着缩会露边。模态不锚定在任何触发器上，
+       所以原点保持居中。起点 0.97 而不是 0——现实里没有东西从「无」里冒出来。 */
     .lightbox video {
       max-width: 100%; max-height: 100%;
       background: #000;
       outline: none;
+      transform: scale(0.97);
+      transition: transform 0.25s var(--ease-out-expo);
     }
+    .lightbox.open video { transform: none; transition-duration: 0.4s; }
     .lightbox-close {
-      position: absolute; top: 18px; right: 26px;
+      position: absolute; top: 8px; right: 14px;
+      /* 原来只有 30px 的字形，手机上很难点中 */
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
       font-size: 30px; line-height: 1;
       color: rgba(255,255,255,0.6);
       background: none; border: none; cursor: pointer;
       transition: color 0.2s var(--ease-in-out);
       z-index: 601;
     }
-    .lightbox-close:hover { color: #fff; }
+    @media (hover: hover) and (pointer: fine) { .lightbox-close:hover { color: #fff; } }
     .work-overlay {
       position: absolute; inset: 0;
       background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 50%);
       opacity: 0; transition: opacity 0.3s var(--ease-in-out);
       display: flex; align-items: flex-end; padding: 20px;
     }
-    .work-card:hover .work-overlay { opacity: 1; }
+    @media (hover: hover) and (pointer: fine) { .work-card:hover .work-overlay { opacity: 1; } }
     .overlay-play {
       width: 44px; height: 44px; border-radius: 50%;
       border: 1.5px solid rgba(255,255,255,0.8);
@@ -556,7 +608,7 @@
     }
     .contact-row:first-child { border-top: 1px solid var(--border); }
     /* 只有真能点的行才有 hover 反馈——微信号没有可跳转的地址 */
-    a.contact-row:hover { opacity: 0.6; }
+    @media (hover: hover) and (pointer: fine) { a.contact-row:hover { opacity: 0.6; } }
     /* 整行通栏后让标签吃掉富余空间，值和箭头靠右成列 */
     .contact-platform { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); flex: 1; }
     .contact-value { font-size: 14px; color: var(--ink); }
@@ -618,13 +670,13 @@
 
 <!-- NAV -->
 <nav id="mainNav">
-  <a href="#" class="nav-logo">Triston Li</a>
+  <a href="#" class="nav-logo" data-press="dim">Triston Li</a>
   <div class="nav-right">
     <div class="lang" id="langSwitch">
-      <a class="lang-item" data-code="en" href="./">EN</a>
-      <a class="lang-item" data-code="zh-hans" href="?lang=zh-hans">中</a>
+      <a class="lang-item" data-code="en" href="./" data-press="dim">EN</a>
+      <a class="lang-item" data-code="zh-hans" href="?lang=zh-hans" data-press="dim">中</a>
     </div>
-    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleMenu()">
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleMenu()" data-press="scale">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -712,7 +764,7 @@
 <div class="edit-hud" id="editHud">
   <div class="hud-title">摆位模式 · 拖动卡片调整位置 · 按 E 退出</div>
   <div id="hudValues"></div>
-  <button onclick="copyLayout()">复制数值</button>
+  <button onclick="copyLayout()" data-press="scale">复制数值</button>
 </div>
 
 <!-- WORK -->
@@ -802,12 +854,12 @@
         <span class="contact-platform"><span data-lang="zh-hans">微信</span><span data-lang="en">WeChat</span></span>
         <span class="contact-value">triston2018</span>
       </div>
-      <a href="mailto:tientienli@outlook.com" class="contact-row" data-reveal>
+      <a href="mailto:tientienli@outlook.com" class="contact-row" data-reveal data-press="dim">
         <span class="contact-platform"><span data-lang="zh-hans">邮箱</span><span data-lang="en">Email</span></span>
         <span class="contact-value">tientienli@outlook.com</span>
       </a>
       <a href="https://www.xiaohongshu.com/user/profile/5fa14dbe0000000001008c3b"
-         class="contact-row" target="_blank" rel="noopener noreferrer" data-reveal>
+         class="contact-row" target="_blank" rel="noopener noreferrer" data-reveal data-press="dim">
         <span class="contact-platform"><span data-lang="zh-hans">小红书</span><span data-lang="en">Rednote</span></span>
         <span class="contact-value">Triston</span>
       </a>
@@ -825,7 +877,7 @@
 
 <!-- LIGHTBOX -->
 <div class="lightbox" id="lightbox">
-  <button class="lightbox-close" onclick="closeLightbox()">×</button>
+  <button class="lightbox-close" onclick="closeLightbox()" data-press="scale">×</button>
   <video id="lightboxVideo" controls playsinline></video>
 </div>
 
@@ -1150,8 +1202,12 @@
     const thumb = w.poster
       ? `<img class="thumb-img" src="${w.poster}" alt="" loading="lazy">`
       : `<div class="thumb-fill" style="background:${w.color || '#1a1a1a'};"></div>`;
-    return `<div class="work-card" data-idx="${idx}" data-reveal>
-      <div class="work-thumb-box">
+    /* 只有真能播的卡才给按钮语义——没视频的卡点了也没反应，
+       让它可聚焦等于给用户一个空承诺。卡内有可见标题，
+       屏幕阅读器会读出来，不另加 aria-label。 */
+    const actionable = w.video ? ' role="button" tabindex="0"' : '';
+    return `<div class="work-card" data-idx="${idx}" data-reveal${actionable}>
+      <div class="work-thumb-box" data-press="scale">
         ${thumb}
         <div class="work-overlay"><div class="overlay-play">${PLAY_SVG}</div></div>
       </div>
@@ -1180,11 +1236,17 @@
     }
     WORKS.forEach((w, i) => cols[i % n].insertAdjacentHTML('beforeend', workCardHTML(w, i)));
 
-    /* click → lightbox player (cards that have a video) */
+    /* 点击 / 回车 / 空格 都能打开播放器 */
     grid.querySelectorAll('.work-card').forEach(card => {
-      card.addEventListener('click', () => {
+      const open = () => {
         const w = WORKS[+card.dataset.idx];
-        if (w && w.video) openLightbox(w.video);
+        if (w && w.video) openLightbox(w.video, card);
+      };
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();          /* 空格默认会把页面往下翻 */
+        open();
       });
     });
 
@@ -1450,13 +1512,21 @@
   document.addEventListener('mouseup', () => { dragCard = null; });
 
   /* ── LIGHTBOX ── */
-  function openLightbox(src) {
+  let lightboxOpener = null;   /* 关闭后焦点要还给它 */
+
+  function openLightbox(src, opener) {
     const lb = document.getElementById('lightbox');
     const v = document.getElementById('lightboxVideo');
+    lightboxOpener = opener || null;
     v.src = src;
     lb.classList.add('open');
     lenis.stop();
     v.play().catch(() => {});
+    /* .open 刚加上时样式还没刷新，元素仍是 visibility:hidden，
+       而 hidden 的元素聚焦不了。读一次 offsetHeight 强制同步重排，
+       让 visible 立即生效——比 rAF 可靠，不依赖浏览器是否在出帧。 */
+    void lb.offsetHeight;
+    document.querySelector('.lightbox-close').focus();
   }
   function closeLightbox() {
     const lb = document.getElementById('lightbox');
@@ -1466,6 +1536,8 @@
     v.load();
     lb.classList.remove('open');
     lenis.start();
+    /* 焦点还给触发它的卡片，否则键盘用户会掉回页面开头 */
+    if (lightboxOpener) { lightboxOpener.focus(); lightboxOpener = null; }
   }
   document.getElementById('lightbox').addEventListener('click', e => {
     if (e.target.id === 'lightbox') closeLightbox();
@@ -1510,8 +1582,12 @@
         sw.classList.toggle('lang--opened');
       }
     });
-    sw.addEventListener('mouseenter', () => sw.classList.add('lang--opened'));
-    sw.addEventListener('mouseleave', () => sw.classList.remove('lang--opened'));
+    /* 只有真有鼠标才接 hover 展开：触屏上 mouseenter 会在点击时一并触发，
+       和上面那个 click 切换撞车，表现为点一下又立刻收回去 */
+    if (Motion.canHover) {
+      sw.addEventListener('mouseenter', () => sw.classList.add('lang--opened'));
+      sw.addEventListener('mouseleave', () => sw.classList.remove('lang--opened'));
+    }
     document.addEventListener('click', e => {
       if (!e.target.closest('.lang')) sw.classList.remove('lang--opened');
     });
