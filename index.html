@@ -55,6 +55,9 @@
       --ink-light: #6b6b6b;
       --border: rgba(255,255,255,0.08);
       --nav-bg: rgba(10,10,10,0.85);
+      /* 强调色都很浅，只用在黑底上（白底对比度不足 2:1，看不清） */
+      --pink: #f8a5c2;
+      --butter: #fce38a;
       --sans: 'Nohemi', 'Noto Sans SC', system-ui, sans-serif;
     }
 
@@ -67,7 +70,7 @@
       font-size: 15px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;  /* 不能用 hidden：html 已经是 hidden，body 会变成第二个滚动区 */
     }
 
     /* ── NAV ── */
@@ -404,9 +407,6 @@
     }
     @media (hover: hover) and (pointer: fine) { .edit-hud button:hover { opacity: 0.85; } }
 
-    /* ── DIVIDER ── */
-    .section-divider { height: 1px; background: var(--border); margin: 0; }
-
     /* ── BRANDS ── */
     .brands-section { padding: 64px 48px; }
     .brands-label {
@@ -439,47 +439,45 @@
     }
 
     /* ── WORK ── */
-    .work-section { padding: 80px 48px; }
+    .work-section { padding: 80px 0 0; }   /* 作品墙通栏，左右不留边 */
     .work-header {
+      margin-left: 48px; margin-right: 48px;
       display: flex; justify-content: space-between; align-items: baseline;
       margin-bottom: 56px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
     }
     .work-title { font-size: 40px; font-weight: 400; }
     .work-subtitle { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); }
 
-    /* Staggered grid (podium-style) */
-    .work-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      align-items: start;
-    }
-    .work-col { display: flex; flex-direction: column; gap: 24px; }
-    /* podium-style zigzag: odd columns (1,3) stay level, even columns (2,4)
-       drop by the same amount — applied only when 4 columns (JS adds .staggered) */
-    .work-grid.staggered .work-col:nth-child(odd)  { padding-top: 0; }
-    .work-grid.staggered .work-col:nth-child(even) { padding-top: 7vw; }
+    /* 作品墙：每行一竖一横，单数时末行三张。
+       flex-grow 直接等于画面比例，同一行的高度就必然相等，
+       不需要写死行高，任何屏幕宽度都成立。 */
+    .work-wall { --gap: clamp(8px, 1.4vw, 20px); display: grid; gap: var(--gap); }
+    .work-row  { display: flex; gap: var(--gap); }
+    .work-card { min-width: 0; }
+    .work-card[data-shape="tall"] { --r: 0.8; }      /* 4:5 */
+    .work-card[data-shape="wide"] { --r: 1.77778; }  /* 16:9 */
+    .work-card { flex: var(--r) 1 0; aspect-ratio: var(--r); }
 
     .work-card { cursor: pointer; }
     /* 焦点环只在键盘聚焦时出现，鼠标点击不出现 */
     .work-card:focus { outline: none; }
     .work-card:focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 5px;
-      border-radius: 4px;
+      /* 卡片贴着屏幕边，焦点环画在内侧才不会被裁掉 */
+      outline: 3px solid var(--butter);
+      outline-offset: -3px;
+      z-index: 1;
     }
     .work-thumb-box {
       position: relative;
-      aspect-ratio: 4 / 3;
+      height: 100%;
       overflow: hidden;
-      border-radius: 3px;
       background: #151515;
     }
     /* 基础规则 = 退场（hover 移除后生效），hover 规则 = 入场。
        退场更快：用户在决定时慢，系统在响应时快。 */
     .thumb-fill { position: absolute; inset: 0; transition: transform 0.25s var(--ease-out); }
     @media (hover: hover) and (pointer: fine) {
-      .work-card:hover .thumb-fill { transform: scale(1.04); transition-duration: 0.6s; }
+      .work-card:hover .thumb-fill { transform: scale(1.025); transition-duration: 0.6s; }
     }
     .thumb-img {
       position: absolute; inset: 0;
@@ -487,8 +485,12 @@
       object-fit: cover;
       transition: transform 0.25s var(--ease-out);
     }
+    /* 悬停片段叠在封面上，真正开始播放后才淡入，加载时不会闪黑 */
+    .thumb-clip { opacity: 0; transition: transform 0.25s var(--ease-out), opacity 0.35s var(--ease-in-out); }
+    .is-playing .thumb-clip { opacity: 1; }
     @media (hover: hover) and (pointer: fine) {
-      .work-card:hover .thumb-img { transform: scale(1.04); transition-duration: 0.6s; }
+      .work-card:hover .thumb-clip { transition-duration: 0.6s, 0.35s; }
+      .work-card:hover .thumb-img { transform: scale(1.025); transition-duration: 0.6s; }
     }
 
     /* ── LIGHTBOX PLAYER ── */
@@ -539,55 +541,61 @@
       z-index: 601;
     }
     @media (hover: hover) and (pointer: fine) { .lightbox-close:hover { color: #fff; } }
+    /* 压在图上的文字需要底部渐变垫底，否则浅色画面上看不清 */
     .work-overlay {
       position: absolute; inset: 0;
-      background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 50%);
-      opacity: 0; transition: opacity 0.3s var(--ease-in-out);
-      display: flex; align-items: flex-end; padding: 20px;
+      background: linear-gradient(to top, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.18) 26%, transparent 46%);
+      pointer-events: none;
     }
-    @media (hover: hover) and (pointer: fine) { .work-card:hover .work-overlay { opacity: 1; } }
-    .overlay-play {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 1.5px solid rgba(255,255,255,0.8);
-      display: flex; align-items: center; justify-content: center;
+    /* 平时压暗，移上去点亮。触屏没有 hover，永远点不亮，所以只给有鼠标的设备 */
+    @media (hover: hover) and (pointer: fine) {
+      .work-overlay::before {
+        content: ''; position: absolute; inset: 0;
+        background: #000; opacity: 0.24;
+        transition: opacity 0.3s var(--ease-in-out);
+      }
+      .work-card:hover .work-overlay::before,
+      .work-card:focus-visible .work-overlay::before { opacity: 0; }
     }
-    .overlay-play svg { margin-left: 2px; }
-    .work-info { padding: 14px 0 4px; }
-    .work-info-badge { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 4px; }
-    .work-info-title { font-size: 14px; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+    .work-info {
+      position: absolute; left: clamp(14px, 2vw, 30px); right: clamp(14px, 2vw, 30px);
+      bottom: clamp(14px, 1.8vw, 26px);
+      color: #fff;
+      pointer-events: none;
+    }
+    .work-info-title { font-size: clamp(13px, 1.1vw, 17px); font-weight: 500; line-height: 1.35; }
+    .work-info-badge { font-size: clamp(11px, 0.85vw, 13px); line-height: 1.5; opacity: 0.72; }
 
-    /* ── ABOUT ME ── */
+    /* ── ABOUT · 大字介绍 ──
+       偏右摆放，左侧留空给小标签。必须待在黑底区域：强调色在白底上看不清 */
     .about-section {
-      border-top: 1px solid var(--border);
-      padding: 110px 48px 120px;
-      max-width: 980px;
-      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 3fr 9fr;
+      align-items: start;
+      /* 下方留半屏多：品牌区一露头页面就开始变白，要先让大字离场 */
+      padding: clamp(120px, 24vh, 240px) 48px 55vh;
     }
     .about-label {
       font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
-      color: var(--ink-light); margin-bottom: 44px;
+      color: var(--ink-light);
+      padding-top: 0.9em;
     }
-    .about-headline {
-      font-size: clamp(30px, 4vw, 56px);
-      font-weight: 400; line-height: 1.22;
-      margin-bottom: 56px;
-      max-width: 16em;
+    .about-statement {
+      --lit: #f2f2f2;   /* 已读到；未读到的暗色见下 */
+      color: #383838;
+      font-size: clamp(30px, 4.3vw, 84px);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      max-width: 19em;
+      text-wrap: pretty;
     }
-    .about-headline em { font-style: normal; color: var(--ink-mid); }
-    .about-prose {
-      max-width: 34em;
-      --prose-dim: #d0d0d0;   /* 未读到 */
-      --prose-lit: #171717;   /* 已读到 */
-    }
-    .about-prose p {
-      font-size: clamp(15px, 1.25vw, 17px);
-      color: var(--prose-dim);
-      line-height: 1.95;
-      font-weight: 300;
-    }
-    .about-prose p + p { margin-top: 1.6em; }
+    .lang-zh-hans .about-statement { line-height: 1.38; letter-spacing: 0; max-width: 16em; }
+    .about-statement em { font-style: normal; }
+    .about-statement .pink   { --lit: var(--pink); }
+    .about-statement .butter { --lit: var(--butter); }
     /* 逐词着色的载体：必须是 inline（非 inline-block），换行才与未拆分时完全一致 */
-    .about-prose .w { display: inline; color: inherit; }
+    .about-statement .w { display: inline; color: inherit; }
 
     /* ── CONTACT ── */
     .contact-section { background: var(--bg); padding: 80px 48px; }
@@ -634,10 +642,10 @@
       .card-2 { width: 72vw; }
       .card-3 { width: 58vw; }
       .card-4 { width: 40vw; }
-      .brands-section, .work-section { padding: 48px 20px; }
-      .about-section { padding: 72px 20px 80px; }
-      .about-label { margin-bottom: 28px; }
-      .about-headline { margin-bottom: 36px; }
+      .brands-section { padding: 48px 20px; }
+      .work-section { padding-top: 48px; }
+      .about-section { grid-template-columns: 1fr; gap: 28px; padding: 110px 20px 50vh; }
+      .about-label { padding-top: 0; }
       .contact-section { padding: 48px 20px; }
       .contact-top { gap: 40px; }   /* 方向已是纵向，窄屏只收紧间距 */
       footer { padding: 20px; }
@@ -648,21 +656,25 @@
         font-size: clamp(26px, 7.4vw, 40px);
       }
       .hero-corner-scroll { bottom: 40px; }
-      .work-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .work-header { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 20px 32px; }
       .work-title { font-size: 32px; }
       .contact-row { flex-wrap: wrap; gap: 4px 12px; }
       .contact-platform { width: auto; }
       footer { flex-direction: column; gap: 6px; }
     }
 
+    /* 手机上一行放两张太小，改成一张一行，竖横交替的节奏还在 */
+    @media (max-width: 640px) {
+      .work-row { flex-direction: column; }
+      .work-card { flex: none; width: 100%; }
+    }
+
     @media (max-width: 480px) {
-      .brands-section, .work-section { padding: 40px 16px; }
-      .about-section { padding: 64px 16px 72px; }
+      .brands-section { padding: 40px 16px; }
+      .work-header { margin: 0 16px 28px; }
+      .about-section { padding: 96px 16px 50vh; }
       .contact-section { padding: 40px 16px; }
-      .about-headline { font-size: clamp(26px, 7.4vw, 34px); }
       .contact-headline { font-size: clamp(30px, 8.6vw, 44px); }
-      .work-grid { gap: 16px; }
-      .work-col { gap: 16px; }
     }
   </style>
 </head>
@@ -688,14 +700,14 @@
     <span data-lang="en">Work</span>
     <span class="arrow">↗</span>
   </a>
-  <a href="#brands" onclick="closeMenu()">
-    <span data-lang="zh-hans">合作品牌</span>
-    <span data-lang="en">Clients</span>
-    <span class="arrow">↗</span>
-  </a>
   <a href="#about" onclick="closeMenu()">
     <span data-lang="zh-hans">关于我</span>
     <span data-lang="en">About</span>
+    <span class="arrow">↗</span>
+  </a>
+  <a href="#brands" onclick="closeMenu()">
+    <span data-lang="zh-hans">合作品牌</span>
+    <span data-lang="en">Clients</span>
     <span class="arrow">↗</span>
   </a>
   <a href="#contact" onclick="closeMenu()">
@@ -777,10 +789,24 @@
     <span class="work-subtitle" data-reveal>Selected Works</span>
   </div>
 
-  <div class="work-grid" id="workGrid"></div>
+  <div class="work-wall" id="workWall"></div>
 </section>
 
-<div class="section-divider"></div>
+<!-- ABOUT -->
+<!-- ═══════════════════════════════════════════════════════════
+     大字介绍 · 想改文字就改下面两个 <span>（中 / 英各一份）
+     <em class="pink"> 是粉色，<em class="butter"> 是奶油黄
+     ═══════════════════════════════════════════════════════════ -->
+<section class="about-section" id="about">
+  <p class="about-label" data-reveal>
+    <span data-lang="zh-hans">关于我</span>
+    <span data-lang="en">About</span>
+  </p>
+  <h2 class="about-statement">
+    <span data-lang="zh-hans">李天天，<em class="pink">广州独立剪辑师</em>。为时尚影像、商业广告与品牌内容，<em class="butter">找到节奏，塑造情绪</em>。</span>
+    <span data-lang="en">Triston Li is an <em class="pink">independent film editor</em> in Guangzhou, finding the <em class="butter">rhythm and emotion</em> in fashion films, commercials and branded content.</span>
+  </h2>
+</section>
 
 <!-- BRANDS -->
 <section class="brands-section" id="brands">
@@ -789,50 +815,6 @@
     <span data-lang="en">Selected Clients</span>
   </p>
   <div class="brand-cloud" id="brandCloud"></div>
-</section>
-
-<!-- ABOUT -->
-<!-- ═══════════════════════════════════════════════════════════
-     ABOUT ME · 个人简介
-     ↓ 想改文字就改下面这些 <span> 里的内容（简/繁/英三份）
-     ═══════════════════════════════════════════════════════════ -->
-<section class="about-section" id="about">
-  <p class="about-label" data-reveal>
-    <span data-lang="zh-hans">关于我</span>
-    <span data-lang="en">About Me</span>
-  </p>
-
-  <h2 class="about-headline" data-reveal>
-    <span data-lang="zh-hans">让影像<em>拥有表达。</em></span>
-    <span data-lang="en">Making images <em>speak.</em></span>
-  </h2>
-
-  <div class="about-prose">
-    <p>
-      <span data-lang="zh-hans">我是李天天，一名来自广州的独立视频剪辑师与视觉创作者。</span>
-      <span data-lang="en">I'm Triston, an independent film editor and visual creative based in Guangzhou, China.</span>
-    </p>
-    <p>
-      <span data-lang="zh-hans">我的工作涉及时尚影像、商业广告与品牌内容。从品牌内部到制作团队，我与不同领域的创作者合作，在不同类型的项目中探索影像、节奏与叙事之间的关系。</span>
-      <span data-lang="en">My work spans fashion films, commercials and branded content. Over the years, I've worked across both brand-side and production environments, collaborating with different creatives and exploring the relationship between images, rhythm and storytelling.</span>
-    </p>
-    <p>
-      <span data-lang="zh-hans">我相信，剪辑不仅仅是将素材组合在一起。它更像是在寻找一种节奏，塑造情绪，并建立影像与观众之间的联系。</span>
-      <span data-lang="en">I believe editing is more than putting footage together. It's about finding the rhythm, shaping emotions and creating a connection between images and the audience.</span>
-    </p>
-    <p>
-      <span data-lang="zh-hans">在时间线上之外，我也对视觉文化、音乐、艺术，以及我们感知影像的不同方式保持好奇。</span>
-      <span data-lang="en">Beyond the timeline, I'm interested in visual culture, music, art and the many ways we experience images.</span>
-    </p>
-    <p>
-      <span data-lang="zh-hans">持续探索，持续创作。</span>
-      <span data-lang="en">Always curious. Always exploring.</span>
-    </p>
-    <p>
-      <span data-lang="zh-hans">期待新的合作与创作可能。</span>
-      <span data-lang="en">Open to collaborations and new creative possibilities.</span>
-    </p>
-  </div>
 </section>
 
 <!-- CONTACT -->
@@ -886,7 +868,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
-<!-- 动效系统：平滑滚动、入场动画、列视差、帧率无关 lerp。
+<!-- 动效系统：平滑滚动、入场动画、帧率无关 lerp。
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
 <script src="motion.js"></script>
 
@@ -1149,95 +1131,137 @@
     };
   })();
 
-  /* ── WORK GRID · staggered columns + scroll reveal ── */
-  /* 每条作品：badge/title 是 [简体, 英文] 两份；
-     poster 没有就退回 color 色块。想加新作品照着往下抄一条即可。 */
+  /* ── WORK WALL · 横竖混排的作品墙 ── */
+  /* 每条作品：
+     shape  'tall' 竖格 4:5 ｜ 'wide' 横格 16:9。按顺序两两一行，
+            相邻两条最好一竖一横。总数是单数时，最后一行放三张。
+     ratio  可选，画面不是上面两种比例时写真实比例（如 4 / 3），
+            同一行会自动重新分配宽度并保持等高
+     badge / title  [简体, 英文]
+     poster 封面。没有就退回 color 色块
+     clip   可选，鼠标悬停时播放的无声小片段（3–6 秒）
+     focus  可选，封面的对焦点，如 '50% 20%'（裁切时优先保住这里） */
   const WORKS = [
-    { badge: ['时尚', 'Fashion'],
+    { shape: 'wide', badge: ['时尚', 'Fashion'],
       title: ['Molsion Blokette Series', 'Molsion Blokette Series'],
-      poster: 'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/cover/Molsion24FW%20BLOKETTE%20.jpg',
+      poster: 'covers/molsion.jpg',
+      clip:   'covers/molsion.mp4',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/Molsion24FW%20BLOKETTE%20DIR.mp4' },
 
-    { badge: ['童装', 'Kidswear'],
-      title: ['FILA KIDS 猫冬羽绒', 'FILA KIDS Winter Down'],
-      poster: 'covers/fila-kids.jpg',
-      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/FILA%20KIDS%20%E7%8C%AB%E5%86%AC%E7%BE%BD%E7%BB%92%2016%E6%AF%949.mp4' },
-
-    { badge: ['运动', 'Sport'],
+    { shape: 'tall', badge: ['运动', 'Sport'],
       title: ['LI-NING CNY 柿柿如意', 'LI-NING Chinese New Year'],
       poster: 'covers/lining-cny.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/LI-NING%E6%9C%88%E7%99%BD%20CNY%E6%9F%BF%E6%9F%BF%E5%A6%82%E6%84%8F%204k.mp4' },
 
-    { badge: ['时尚', 'Fashion'],
+    { shape: 'tall', ratio: 9 / 16, badge: ['时尚', 'Fashion'],
+      title: ['FF 天才少女', 'FF Genius Girl'],
+      poster: 'covers/ff-genius-girl.jpg',
+      clip:   'covers/ff-genius-girl.mp4',
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E5%A4%A9%E6%89%8D%E5%B0%91%E5%A5%B3.mp4' },
+
+    { shape: 'wide', ratio: 4 / 3, badge: ['运动', 'Sport'],
+      title: ['特步 × 中国霹雳舞国家队', 'XTEP × China Breaking National Team'],
+      poster: 'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/cover/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F%EF%BC%88Dir%EF%BC%89%204%3A3-0001.png',
+      clip:   'covers/xtep-breaking.mp4',
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F.mp4' },
+
+    { shape: 'wide', badge: ['童装', 'Kidswear'],
+      title: ['FILA KIDS 猫冬羽绒', 'FILA KIDS Winter Down'],
+      poster: 'covers/fila-kids.jpg',
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/FILA%20KIDS%20%E7%8C%AB%E5%86%AC%E7%BE%BD%E7%BB%92%2016%E6%AF%949.mp4' },
+
+    { shape: 'tall', badge: ['时尚', 'Fashion'],
       title: ['思加图 春季经典高跟鞋', 'STACCATO Spring Classic Heels'],
       poster: 'covers/staccato-heels.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE24%E6%98%A5%E5%AD%A3%20%E7%BB%8F%E5%85%B8%E9%AB%98%E8%B7%9F%E9%9E%8B%E7%B3%BB%E5%88%97.mp4' },
 
-    { badge: ['时尚', 'Fashion'],
+    { shape: 'tall', badge: ['时尚', 'Fashion'],
       title: ['思加图 秋季玛丽珍', 'STACCATO Autumn Mary Jane'],
       poster: 'covers/staccato-maryjane.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE24%E7%A7%8B-%E7%8E%9B%E4%B8%BD%E7%8F%8D%E7%B3%BB%E5%88%97.mp4' },
 
-    { badge: ['时尚', 'Fashion'],
+    { shape: 'wide', ratio: 4 / 3, badge: ['户外运动', 'Outdoor'],
+      title: ['写生 硬壳冲锋衣', 'Xiesheng Hard-Shell Jacket'],
+      poster: 'covers/xiesheng.jpg',
+      clip:   'covers/xiesheng.mp4',
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E5%86%99%E7%94%9F24AW%20FASHION%20FILM%28%E7%A1%AC%E5%A3%B3%29%E5%AF%BC%E6%BC%94%E7%89%88.mp4' },
+
+    { shape: 'tall', badge: ['时尚', 'Fashion'],
       title: ['思加图 品质乐福鞋', 'STACCATO Loafers'],
       poster: 'covers/staccato-loafer.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE%20%E5%93%81%E8%B4%A8%E4%B9%90%E7%A6%8F%20dir.mp4' },
-
-    { badge: ['户外运动', 'Outdoor'],
-      title: ['写生 硬壳冲锋衣', 'Xiesheng Hard-Shell Jacket'],
-      poster: 'covers/xiesheng-shell.jpg',
-      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E5%86%99%E7%94%9F24AW%20FASHION%20FILM%28%E7%A1%AC%E5%A3%B3%29%E5%AF%BC%E6%BC%94%E7%89%88.mp4' },
-
-    { badge: ['运动', 'Sport'],
-      title: ['特步 × 中国霹雳舞国家队', 'XTEP × China Breaking National Team'],
-      poster: 'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/cover/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F%EF%BC%88Dir%EF%BC%89%204%3A3-0001.png',
-      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F.mp4' },
   ];
-
-  const PLAY_SVG = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 2.5L11 7L4 11.5V2.5Z" fill="white"/></svg>';
 
   function workCardHTML(w, idx) {
     const langSpans = arr =>
       `<span data-lang="zh-hans">${arr[0]}</span><span data-lang="en">${arr[1]}</span>`;
     const thumb = w.poster
-      ? `<img class="thumb-img" src="${w.poster}" alt="" loading="lazy">`
+      ? `<img class="thumb-img" src="${w.poster}" alt="" loading="lazy"${w.focus ? ` style="object-position:${w.focus}"` : ''}>`
       : `<div class="thumb-fill" style="background:${w.color || '#1a1a1a'};"></div>`;
     /* 只有真能播的卡才给按钮语义——没视频的卡点了也没反应，
        让它可聚焦等于给用户一个空承诺。卡内有可见标题，
        屏幕阅读器会读出来，不另加 aria-label。 */
     const actionable = w.video ? ' role="button" tabindex="0"' : '';
-    return `<div class="work-card" data-idx="${idx}" data-reveal${actionable}>
+    return `<div class="work-card" data-idx="${idx}" data-shape="${w.shape}"${w.ratio ? ` style="--r:${w.ratio}"` : ''} data-reveal${actionable}>
       <div class="work-thumb-box" data-press="scale">
         ${thumb}
-        <div class="work-overlay"><div class="overlay-play">${PLAY_SVG}</div></div>
-      </div>
-      <div class="work-info">
-        <p class="work-info-badge">${langSpans(w.badge)}</p>
-        <p class="work-info-title">${langSpans(w.title)}</p>
+        <div class="work-overlay"></div>
+        <div class="work-info">
+          <p class="work-info-title">${langSpans(w.title)}</p>
+          <p class="work-info-badge">${langSpans(w.badge)}</p>
+        </div>
       </div>
     </div>`;
   }
 
-  function buildWorkGrid() {
-    const grid = document.getElementById('workGrid');
-    const W = window.innerWidth;
-    const n = W > 1024 ? 4 : W > 640 ? 2 : 1;
+  /* ── 悬停播放精华片段 ──
+     停留 150ms 才开始加载，快速划过不产生流量；视频元素第一次用到时才创建。
+     触屏没有悬停、reduced-motion 不想看动态，这两种情况只显示封面。 */
+  function attachClip(card, src) {
+    if (!Motion.canHover || Motion.reduced) return;
+    let v = null, timer = 0, wanted = false;
 
-    grid.className = 'work-grid' + (n === 4 ? ' staggered' : '');
-    grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
-    grid.innerHTML = '';
-
-    const cols = [];
-    for (let i = 0; i < n; i++) {
-      const c = document.createElement('div');
-      c.className = 'work-col';
-      grid.appendChild(c);
-      cols.push(c);
+    function play() {
+      wanted = true;
+      if (!v) {
+        v = document.createElement('video');
+        v.className = 'thumb-img thumb-clip';
+        v.muted = v.loop = v.playsInline = true;
+        v.src = src;
+        /* 加载完时鼠标可能已经离开，那就不要再淡入 */
+        v.addEventListener('playing', () => { if (wanted) card.classList.add('is-playing'); });
+        card.querySelector('.work-overlay').before(v);
+      }
+      clearTimeout(timer);
+      v.currentTime = 0;
+      v.play().catch(() => {});
     }
-    WORKS.forEach((w, i) => cols[i % n].insertAdjacentHTML('beforeend', workCardHTML(w, i)));
+    function enter() { clearTimeout(timer); timer = setTimeout(play, 150); }
+    function leave() {
+      wanted = false;
+      clearTimeout(timer);
+      card.classList.remove('is-playing');
+      if (v) timer = setTimeout(() => v.pause(), 350);   /* 等淡出结束再停 */
+    }
+    card.addEventListener('mouseenter', enter);
+    card.addEventListener('mouseleave', leave);
+    card.addEventListener('focus', () => { if (card.matches(':focus-visible')) enter(); });
+    card.addEventListener('blur', leave);
+    card.addEventListener('click', leave);               /* 打开完整视频时别在背后继续放 */
+  }
+
+  /* 版式全靠 CSS，窗口缩放时不用重建，所以只调用一次 */
+  function buildWorkWall() {
+    const wall = document.getElementById('workWall');
+    const html = WORKS.map(workCardHTML);
+    while (html.length) {
+      const n = html.length === 3 ? 3 : 2;   /* 不让最后一张落单 */
+      wall.insertAdjacentHTML('beforeend',
+        `<div class="work-row">${html.splice(0, n).join('')}</div>`);
+    }
 
     /* 点击 / 回车 / 空格 都能打开播放器 */
-    grid.querySelectorAll('.work-card').forEach(card => {
+    wall.querySelectorAll('.work-card').forEach(card => {
       const open = () => {
         const w = WORKS[+card.dataset.idx];
         if (w && w.video) openLightbox(w.video, card);
@@ -1248,15 +1272,12 @@
         e.preventDefault();          /* 空格默认会把页面往下翻 */
         open();
       });
+      const { clip } = WORKS[+card.dataset.idx];
+      if (clip) attachClip(card, clip);
     });
-
-    /* 列视差归动效系统管（见 motion.js）。卡片的入场不在这里登记：
-       pin spacer 的高度此刻还没算完，要等 ScrollTrigger.refresh() 之后
-       由调用方统一调 Motion.reveal()，否则会误判成"已可见"。 */
-    Motion.gridParallax(cols);
   }
 
-  buildWorkGrid();
+  buildWorkWall();
 
   /* ── SCROLL-DRIVEN DARK → LIGHT INVERSION ── */
   /* From the brands section onward, the page's CSS color variables are
@@ -1279,9 +1300,11 @@
       '--border': 'rgba(0,0,0,0.08)',
       '--nav-bg': 'rgba(255,255,255,0.85)',
       ease: 'none',
-    });
-    /* 理念 / 关于我 的标题入场已统一交给 data-reveal（见 motion.js），
-       这里只留颜色反转。About 正文仍走逐词变色，见 createAboutReveal。 */
+      duration: 1,
+    }, 0)
+    /* 大字在变白的前三分之一就淡出，粉和黄不会落到浅底上 */
+    .to('#about', { opacity: 0, ease: 'none', duration: 0.35 }, 0);
+    /* 变白从品牌区才开始。大字介绍必须排在它前面：强调色在白底上看不清。 */
   }
 
   createInvertTrigger();
@@ -1419,12 +1442,9 @@
       if (editMode) { enterEditMode(); return; }
       ScrollTrigger.getAll().forEach(t => t.kill());
       createHeroTriggers();
-      buildWorkGrid();
       createInvertTrigger();
       createAboutReveal();
       ScrollTrigger.refresh();
-      /* 必须在 refresh 之后：网格重建出的新卡片要按最终布局判断可见性 */
-      Motion.reveal();
     }, 200);
   });
 
@@ -1598,7 +1618,7 @@
   /* ── ABOUT · 逐词滚动变色 ──
      正文按词拆成 <span class="w">（中文按单字，这是中文场景下"词"的等价单位），
      再用 ScrollTrigger scrub 把滚动进度映射到一条 stagger 时间线上：
-     颜色由 --prose-dim 实时插值到 --prose-lit，形成自上而下的"阅读波"，
+     颜色由暗灰实时插值到各词自己的 --lit（强调词是粉 / 奶油黄），形成自上而下的"阅读波"，
      向上滚会平滑退回。scrub 负责插值，因此无需逐帧测量每个词的位置。 */
   const CJK = '一-鿿㐀-䶿　-〿＀-￯';
   const WORD_TOKEN = new RegExp('[' + CJK + ']|[^\\s' + CJK + ']+|\\s+', 'g');
@@ -1627,37 +1647,38 @@
   }
 
   function createAboutReveal() {
-    const prose = document.querySelector('.about-prose');
+    const prose = document.querySelector('.about-statement');
     if (!prose) return;
 
     /* 只拆当前语言那一份：切语言是整页跳转，不存在页内切换。
-       若三份都拆，波形会被稀释成只走 1/3。 */
+       若两份都拆，波形会被稀释成只走一半。 */
     if (!aboutSplit) {
       const lang = (document.body.className.match(/lang-([\w-]+)/) || [, 'en'])[1];
-      prose.querySelectorAll('p > span[data-lang="' + lang + '"]').forEach(splitIntoWords);
+      prose.querySelectorAll('span[data-lang="' + lang + '"]').forEach(splitIntoWords);
       aboutSplit = true;
     }
 
     const words = prose.querySelectorAll('.w');
     if (!words.length) return;
 
-    /* 波形宽度 = 每词时长 : 词间错开。比值越大，同时处于过渡中的词越多、
-       渐变带越柔和。43 取自 theperformancelab.ca（600ms 时长 / 14ms 错开）。
+    /* 波形宽度 = 每词时长 : 词间错开。比值越大，同时处于过渡中的词越多。
+       大字介绍只有二十来个词，用 10 才看得出从左到右的推进；
        EACH 由词数反推，保证最后一个词恰好在进度 1.0 收尾。 */
-    const WAVE = 43;
+    const WAVE = 10;
     const EACH = 1 / (1 + (words.length - 1) / WAVE);
     const step = EACH / WAVE;
-    const lit = getComputedStyle(prose).getPropertyValue('--prose-lit').trim() || '#171717';
 
+    /* resize 会重建时间线：先清掉上次写的颜色，否则起点就是已点亮的颜色 */
+    gsap.set(words, { clearProps: 'color' });
     gsap.timeline({
       scrollTrigger: {
         trigger: prose,
         start: 'top 80%',
-        end: 'bottom 55%',
+        end: 'bottom 68%',   /* 留一段全亮的停留，再进入变白 */
         scrub: 0.6,
       },
     }).to(words, {
-      color: lit,
+      color: (i, el) => getComputedStyle(el).getPropertyValue('--lit').trim(),
       ease: 'expo.out',   /* ≈ cubic-bezier(.16,1,.3,1)，同参考站：入场即亮、尾段缓收 */
       duration: EACH,
       stagger: step,
@@ -1667,8 +1688,7 @@
   createAboutReveal();
 
   /* ── 入场动画总开关 ──
-     观察全页所有 [data-reveal]。作品卡在 buildWorkGrid 里已经登记过，
-     Motion.reveal 内部用 WeakSet 去重，重复调用无副作用。 */
+     观察全页所有 [data-reveal]。 */
   Motion.reveal();
 
 </script>

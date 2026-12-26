@@ -5,7 +5,7 @@
    缓动曲线本身在 motion.css 的 :root 里。
 
    依赖：GSAP + ScrollTrigger + Lenis（index.html 里用 CDN 引入，在本文件之前）
-   暴露：window.Motion = { CONFIG, reduced, lenis, lerpFactor, reveal, gridParallax }
+   暴露：window.Motion = { CONFIG, reduced, lenis, lerpFactor, reveal }
    ══════════════════════════════════════════════════════════════════════ */
 
 const MOTION = {
@@ -47,14 +47,6 @@ const MOTION = {
     stagger: 0.06,          /* 同批进场的元素之间错开的秒数 */
     threshold: 0.12,        /* 露出多少比例才触发 */
     rootMargin: '0px 0px -8% 0px',   /* 底部内缩 8%，避免贴边就触发 */
-  },
-
-  /* ── 作品网格列视差（仅 4 列桌面端）──
-     数值 = 滚过整个网格后该列累计漂移的像素；负值向上。
-     正负交错才有错动感；幅度太大列会失去对齐。 */
-  parallax: {
-    cols: [-80, 60, -50, 40],
-    scrub: 1,
   },
 
   /* ── 鼠标跟随的 lerp 系数（帧率无关，见 lerpFactor）──
@@ -145,7 +137,7 @@ const MOTION = {
      3 · 入场动画：IntersectionObserver + .is-in
      ────────────────────────────────────────────────────────────
      只触发一次。同一批进入视口的元素按文档顺序错开，
-     所以网格里同一行的四张卡会依次落定，而不是整排一起跳出来。
+     所以同一行的卡片会依次落定，而不是整排一起跳出来。
      ════════════════════════════════════════════════════════════ */
   const watched = new WeakSet();
 
@@ -258,39 +250,13 @@ const MOTION = {
     }));
   });
 
-  /* root 传入容器可只处理新建的那部分 DOM（网格 resize 后会重建） */
+  /* root 传入容器可只处理新建的那部分 DOM */
   function reveal(root) {
     const scope = root || document;
     scope.querySelectorAll('[data-reveal]').forEach(el => {
       if (el.classList.contains('is-in') || watched.has(el)) return;
       watched.add(el);
       settled ? observeOne(el) : queue.push(el);
-    });
-  }
-
-  /* ════════════════════════════════════════════════════════════
-     4 · 作品网格列视差
-     ────────────────────────────────────────────────────────────
-     只在 4 列（桌面）时启用；窄屏和 reduced-motion 直接跳过。
-     只动 transform，不碰 top/margin，避免重排。
-     ════════════════════════════════════════════════════════════ */
-  function gridParallax(cols) {
-    if (reduced || !cols || cols.length !== MOTION.parallax.cols.length) return;
-    const grid = cols[0].parentElement;
-
-    cols.forEach((col, i) => {
-      const drift = MOTION.parallax.cols[i];
-      if (!drift) return;
-      gsap.to(col, {
-        y: drift,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: grid,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: MOTION.parallax.scrub,
-        },
-      });
     });
   }
 
@@ -301,6 +267,5 @@ const MOTION = {
     lenis,
     lerpFactor,
     reveal,
-    gridParallax,
   };
 })();
