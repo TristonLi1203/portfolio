@@ -143,8 +143,9 @@ async function boot() {
   const envTex = pm.fromScene(env, .03).texture;
   pm.dispose();
 
-  const tilt = new THREE.Group(), disc = new THREE.Group();
-  tilt.add(disc); scene.add(tilt);
+  /* 倾斜（静止姿态 + 鼠标）和翻面分两层，翻到哪一面，倾斜的方向都不变 */
+  const tilt = new THREE.Group(), turn = new THREE.Group(), disc = new THREE.Group();
+  tilt.add(turn); turn.add(disc); scene.add(tilt);
 
   const label = await new THREE.TextureLoader().loadAsync('hero/vinyl-label-hd.webp?v=2');
   label.colorSpace = THREE.SRGBColorSpace;
@@ -177,13 +178,14 @@ async function boot() {
 
   /* 中心孔内壁：镜头钻过去时，这一圈就是隧道 */
   const tubeMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { uL: uniforms.uL },
+    side: THREE.BackSide, uniforms: { uL: uniforms.uL, uBack: { value: 0 } },
     vertexShader: 'varying vec3 p, n; void main(){ p = position; n = normalize(mat3(modelViewMatrix) * vec3(-position.x, 0., -position.z)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 p, n; uniform vec3 uL[3];
+    fragmentShader: `varying vec3 p, n; uniform vec3 uL[3]; uniform float uBack;
       float h(float x){ return fract(sin(x * 91.7) * 43758.5); }
       float ns(float x){ float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f*f*(3.-2.*f)); }
       void main(){
         float z = p.y / ${CFG.thickness.toFixed(4)} + .5;             // 0 = 里端，1 = 靠近镜头
+        z = mix(z, 1. - z, uBack);
         vec3 N = normalize(n);
         float l = pow(max(dot(N, normalize(uL[0])), 0.), 3.) * .55 + pow(max(dot(N, normalize(uL[1])), 0.), 4.) * .30;
         float deep = mix(.10, 1., pow(z, 1.5));                        // 越往里越暗
@@ -228,12 +230,16 @@ async function boot() {
   /* ── 鼠标 ──
      移动           = 倾斜
      按住纹路滑动   = 搓碟：唱片粘着光标转，松手带惯性，最后停在字是正的位置
-     按住唱片标拖动 = 翻面，停在正面或背面 */
+     按住边缘或唱片标拖动 = 翻面，左右、上下都行，停在正面或背面 */
   const reduced = Motion.reduced;
   const clamp = (v, m) => Math.max(-m, Math.min(m, v));
   let tx = 0, ty = 0, mx = 0, my = 0;
   let mode = '', px = 0, py = 0;                            // '' | 'spin' | 'flip'
-  let flip = 0, vel = 0, pitch = 0, home = 0;
+  const LABEL = .433, EDGE_IN = .84, EDGE_OUT = 1.12;       // 唱片标 | 纹路 | 边缘（盘外多留一点，好抓）
+  const fy = { a: 0, v: 0, home: 0 }, fx = { a: 0, v: 0, home: 0 };   // 绕竖轴 / 绕横轴的翻转
+  const odd = h => Math.abs(Math.round(h / 180)) % 2 === 1;
+  /* 上下翻过去字会倒，让唱片同时自转半圈，停下来就是正的 */
+  const upright = v => { const o = odd(fx.home) ? 180 : 0; return Math.round((v - o) / 360) * 360 + o; };
   let spin = 0, spinTo = 0, spinV = 0, lastA = 0, lastT = 0;
 
   /* 光标落在盘面上的哪一点（盘面自己的坐标，已算进倾斜和翻面） */
@@ -243,12 +249,16 @@ async function boot() {
     ndc.set((e.clientX - b.left) / W * 2 - 1, 1 - (e.clientY - b.top) / H * 2);
     ray.setFromCamera(ndc, camera);
     tilt.updateMatrixWorld();
-    const r = ray.ray.applyMatrix4(inv.copy(tilt.matrixWorld).invert());
-    if (Math.abs(r.direction.z) < .05) return null;         // 几乎侧对镜头，算不准
+    const sx = e.clientX - b.left - W / 2, sy = e.clientY - b.top - H / 2;
+    const side = Math.abs(sx) > Math.abs(sy);               // 在左右两侧还是上下两侧
+    const r = ray.ray.applyMatrix4(inv.copy(turn.matrixWorld).invert());
+    if (Math.abs(r.direction.z) < .05)                      // 几乎侧对镜头：当作抓住边缘
+      return Math.hypot(sx, sy) < vmin * .3 ? { r: 1, a: 0, side } : null;
     const d = -r.origin.z / r.direction.z;
     const x = r.origin.x + r.direction.x * d, y = r.origin.y + r.direction.y * d;
-    return { r: Math.hypot(x, y), a: Math.atan2(y, x) / RAD };
+    return { r: Math.hypot(x, y), a: Math.atan2(y, x) / RAD, side };
   }
+  const zone = h => !h || h.r > EDGE_OUT ? '' : h.r > LABEL && h.r < EDGE_IN ? 'spin' : 'flip';
   const canDrag = () => on && vinyl.pose.k > .97;
 
   if (Motion.canHover && !reduced) {
@@ -263,33 +273,37 @@ async function boot() {
         spinV = spinV * .6 + (da / dt) * .4;
         lastA = h.a; lastT = e.timeStamp;
       } else if (mode === 'flip') {
-        const dx = (e.clientX - px) / vmin * 260;
-        flip += dx; vel = vel * .5 + dx * .5;
-        pitch = clamp(pitch + (e.clientY - py) / vmin * 160, 50);
+        const push = (f, d) => { f.a += d; f.v = f.v * .5 + d * .5; };
+        push(fy, (e.clientX - px) / vmin * 300 * (odd(fx.home) ? -1 : 1));   // 上下翻过之后，左右要反过来才跟手
+        push(fx, (e.clientY - py) / vmin * 300);
         px = e.clientX; py = e.clientY;
       } else {
         const h = canDrag() && hit(e);
-        stage.style.cursor = h && h.r < 1 ? 'grab' : '';
+        const z = zone(h);
+        stage.style.cursor = !z ? '' : z === 'flip' && h.r > LABEL ? (h.side ? 'ew-resize' : 'ns-resize') : 'grab';
       }
     });
     stage.addEventListener('mouseleave', () => { if (!mode) { tx = 0; ty = 0; } });
     stage.addEventListener('pointerdown', e => {
       if (e.button || e.pointerType !== 'mouse' || !canDrag()) return;
-      const h = hit(e);
-      if (!h || h.r > 1) return;
-      mode = h.r > .433 ? 'spin' : 'flip';
-      vel = 0; spinV = 0;
+      const h = hit(e), z = zone(h);
+      if (!z) return;
+      mode = z;
+      fx.v = fy.v = spinV = 0;
       if (mode === 'spin') spinTo = spin;
       px = e.clientX; py = e.clientY; lastA = h.a; lastT = e.timeStamp;
       stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; e.preventDefault();
     });
     const drop = e => {
       if (mode === 'flip') {
-        vel = clamp(vel, 22);                               // 猛甩也最多多翻一圈左右
-        home = Math.round((flip + vel * 9) / 180) * 180;    // 按甩出的力度决定翻到哪一面
+        for (const f of [fx, fy]) {
+          f.v = clamp(f.v, 22);                             // 猛甩也最多多翻一圈左右
+          f.home = Math.round((f.a + f.v * 9) / 180) * 180; // 按甩出的力度决定翻到哪一面
+        }
+        spinTo = upright(spinTo);
       } else if (mode === 'spin') {
         if (e.timeStamp - lastT > 80) spinV = 0;            // 停住再松手，就不甩
-        spinTo = Math.round((spin + clamp(spinV, 2.4) * CFG.coast) / 360) * 360;
+        spinTo = upright(spin + clamp(spinV, 2.4) * CFG.coast);
       }
       mode = ''; stage.style.cursor = '';
     };
@@ -301,19 +315,23 @@ async function boot() {
   let last = 0;
   function frame(now) {
     const dt = last ? Math.min(now - last, 50) : 16.67; last = now;
-    const f = dt / 16.67, k = vinyl.pose.k, t = now / 1000;
+    const step = dt / 16.67, k = vinyl.pose.k, t = now / 1000;
     const q = Motion.lerpFactor(CFG.lerp, dt);
     mx += (tx - mx) * q; my += (ty - my) * q;
 
     if (mode !== 'spin') spin += (spinTo - spin) * (1 - Math.exp(-dt / CFG.coast));
     if (mode !== 'flip') {                                     // 弹簧回位
-      vel += (home - flip) * .012 * f; vel *= Math.pow(.86, f);
-      flip += vel * f; pitch *= Math.pow(.9, f);
+      for (const f of [fx, fy]) {
+        f.v += (f.home - f.a) * .012 * step; f.v *= Math.pow(.86, step);
+        f.a += f.v * step;
+      }
     }
     const ix = reduced ? 0 : Math.cos(t * .37) * CFG.idle, iy = reduced ? 0 : Math.sin(t * .5) * CFG.idle;
     const hold = mode ? .35 : 1;                        // 拖的时候别和鼠标倾斜打架
-    tilt.rotation.x = (pitch - (CFG.rest.x - (my * hold + ix) * CFG.gain) * k) * RAD;   // CSS 的 y 轴朝下，符号相反
-    tilt.rotation.y = ((CFG.rest.y + (mx * hold + iy) * CFG.gain) * k + flip) * RAD;
+    tilt.rotation.x = -(CFG.rest.x - (my * hold + ix) * CFG.gain) * k * RAD;   // CSS 的 y 轴朝下，符号相反
+    tilt.rotation.y = ((CFG.rest.y + (mx * hold + iy) * CFG.gain) * k) * RAD;
+    turn.rotation.set(fx.a * RAD, fy.a * RAD, 0);
+    tubeMat.uniforms.uBack.value = Math.cos(fx.a * RAD) * Math.cos(fy.a * RAD) < 0 ? 1 : 0;
 
     disc.rotation.z = (spin - gsap.getProperty('#vinylDisc', 'rotation')) * RAD;
     /* 镜头。靠近孔时鼠标能让视线偏一点点，孔壁跟着错开，纵深就出来了 */
