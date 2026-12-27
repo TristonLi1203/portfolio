@@ -210,11 +210,10 @@
       transition: color 0.2s var(--ease-in-out);
     }
     .hamburger-menu a:last-child { border-bottom: none; }
-    .hamburger-menu a .arrow { color: var(--ink-light); font-size: 14px; transition: color 0.2s var(--ease-in-out); }
-    /* 鼠标放上去字和箭头变强调色，粉黄交替 */
+    /* 鼠标放上去字变强调色，粉黄交替 */
     @media (hover: hover) and (pointer: fine) {
-      .hamburger-menu a:hover, .hamburger-menu a:hover .arrow { color: var(--pink); }
-      .hamburger-menu a:nth-child(even):hover, .hamburger-menu a:nth-child(even):hover .arrow { color: var(--butter); }
+      .hamburger-menu a:hover { color: var(--pink); }
+      .hamburger-menu a:nth-child(even):hover { color: var(--butter); }
     }
 
     /* ── HERO · vinyl reveal ──
@@ -801,22 +800,18 @@
   <a href="#work" onclick="closeMenu()">
     <span data-lang="zh-hans">作品案例</span>
     <span data-lang="en">Work</span>
-    <span class="arrow">↗</span>
   </a>
   <a href="#about" onclick="closeMenu()">
     <span data-lang="zh-hans">关于我</span>
     <span data-lang="en">About</span>
-    <span class="arrow">↗</span>
   </a>
   <a href="#brands" onclick="closeMenu()">
     <span data-lang="zh-hans">合作品牌</span>
     <span data-lang="en">Clients</span>
-    <span class="arrow">↗</span>
   </a>
   <a href="#contact" onclick="closeMenu()">
     <span data-lang="zh-hans">联系方式</span>
     <span data-lang="en">Contact</span>
-    <span class="arrow">↗</span>
   </a>
 </div>
 
