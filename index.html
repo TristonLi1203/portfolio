@@ -12,15 +12,7 @@
        因为入场元素初始是 opacity:0，这个文件晚到一帧就会闪一下 -->
   <link rel="stylesheet" href="motion.css?v=20261227">
   <style>
-    /* ── Nohemi: latin only, so CJK falls through to Noto Sans SC ── */
-    /* 中文：OPPO Sans。目前只调用本机装好的字体，访客没装会退回系统中文字体。
-       字体文件不在仓库里：条款禁止改编和再分发，要做成网页字体得先拿到授权 */
-    @font-face { font-family: 'OPPO Sans Web'; font-weight: 300; src: local('OPPOSans L'), local('OPPOSans-L'); }
-    @font-face { font-family: 'OPPO Sans Web'; font-weight: 400; src: local('OPPOSans R'), local('OPPOSans-R'); }
-    @font-face { font-family: 'OPPO Sans Web'; font-weight: 500; src: local('OPPOSans M'), local('OPPOSans-M'); }
-    @font-face { font-family: 'OPPO Sans Web'; font-weight: 700; src: local('OPPOSans B'), local('OPPOSans-B'); }
-    @font-face { font-family: 'OPPO Sans Web'; font-weight: 900; src: local('OPPOSans H'), local('OPPOSans-H'); }
-
+    /* ── Nohemi: latin only, so CJK falls through to the system font ── */
     @font-face {
       font-family: 'Nohemi';
       src: url('fonts/Nohemi-Light.woff2') format('woff2');
@@ -66,7 +58,7 @@
       /* 强调色都很浅，只用在黑底上（白底对比度不足 2:1，看不清） */
       --pink: #f8a5c2;
       --butter: #fce38a;
-      --sans: 'Nohemi', 'OPPO Sans Web', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --sans: 'Nohemi', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
     }
 
     html { overflow-x: hidden; }
@@ -716,9 +708,17 @@
     .lang-zh-hans span[data-lang]:not([data-lang="zh-hans"]) { display: none; }
     .lang-en       span[data-lang]:not([data-lang="en"])       { display: none; }
 
-    /* ── 中文字重 ── 标题一律 Heavy；小字用 Medium，太粗会糊 */
+    /* ── 中文 ── 四处大标题是 OPPO Sans 4.0 Bold 的图形（zh-titles.js），其余用系统字体。
+       下面的粗细只在图形和文字对不上、退回系统字体时起作用 */
     .lang-zh-hans { font-weight: 500; }
-    .lang-zh-hans :is(.hero-corner-title, .about-statement, .work-title, .work-info-title, .contact-headline) { font-weight: 900; }
+    .lang-zh-hans :is(.hero-corner-title, .about-statement, .work-title, .contact-headline) { font-weight: 700; }
+    .lang-zh-hans .work-info-title { font-weight: 600; }
+    .zh-glyph {
+      display: inline-block; width: 0.994em; height: 1em;
+      vertical-align: -0.12em; overflow: visible; fill: currentColor;
+    }
+    .contact-headline em .zh-glyph { transform: skewX(-14deg); transform-origin: 0 88%; }
+    .zh-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .lang-zh-hans .contact-headline { line-height: 1.16; }
 
     /* ── RESPONSIVE ── */
@@ -881,6 +881,7 @@
      大字介绍 · 想改文字就改下面两个 <span>（中 / 英各一份）
      <em class="pink"> 是粉色，<em class="butter"> 是奶油黄
      中文里每个 <i>…</i> 是一个词组，换行只发生在词组之间，不会把词拆开
+     改了中文后双击 portfolio-tools/更新中文标题.command，否则会用系统字体显示
      ═══════════════════════════════════════════════════════════ -->
 <div class="arrival-track">
 <span class="arrival-anchor" id="about"></span>
@@ -973,6 +974,7 @@
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
 <!-- 改了 motion.js / motion.css / vinyl-3d.js 就把 ?v= 换成新日期，否则浏览器会拿旧缓存配新页面，整页错位 -->
 <script src="motion.js?v=20261227c"></script>
+<script src="zh-titles.js?v=c2d064b3"></script>
 
 <script>
   gsap.registerPlugin(ScrollTrigger);
@@ -1922,6 +1924,43 @@
   }
 
   createAboutReveal();
+
+  /* ── 中文大标题换成图形 ──
+     必须在逐词拆分之后：图形放进 .w 里，跟着 .w 变色。
+     文字和图形对不上（改了字没重新生成）就跳过，仍显示系统字体。 */
+  (function drawZhTitles() {
+    if (!document.body.classList.contains('lang-zh-hans')) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    document.querySelectorAll('.hero-corner-title, .about-statement, .work-title, .contact-headline').forEach(title => {
+      const el = title.querySelector('[data-lang="zh-hans"]');
+      const text = el.textContent.trim();
+      const glyphs = (window.ZH_TITLES || {})[text];
+      if (!glyphs || glyphs.length !== [...text].length) return;
+
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      let i = 0;
+      nodes.forEach(t => {
+        const frag = document.createDocumentFragment();
+        for (const ch of t.nodeValue) {
+          if (/\s/.test(ch)) continue;
+          const svg = document.createElementNS(NS, 'svg');
+          svg.setAttribute('class', 'zh-glyph');
+          svg.setAttribute('viewBox', '0 -880 994 1000');
+          svg.setAttribute('aria-hidden', 'true');
+          svg.appendChild(document.createElementNS(NS, 'path')).setAttribute('d', glyphs[i++]);
+          frag.appendChild(svg);
+        }
+        t.replaceWith(frag);
+      });
+      /* 真正的文字留给读屏软件 */
+      const real = document.createElement('span');
+      real.className = 'zh-text';
+      real.textContent = text;
+      el.prepend(real);
+    });
+  })();
 
   /* ── 入场动画总开关 ──
      观察全页所有 [data-reveal]。 */
