@@ -357,6 +357,8 @@
       line-height: 1.3;
       z-index: 3;
     }
+    /* 白底上只用柔粉：奶油黄太淡，看不清 */
+    .hero-corner-title em { font-style: normal; color: var(--pink); }
     /* Scroll cue: centered at the bottom, bobbing arrow + label.
        Sits in its own lane so it never collides with the headline. */
     .hero-corner-scroll {
@@ -844,8 +846,8 @@
 
   <!-- Corner texts -->
   <h1 class="hero-corner-title hero-corner-fade">
-    <span data-lang="zh-hans">持续影像的创作。</span>
-    <span data-lang="en">A Practice in Moving Images.</span>
+    <span data-lang="zh-hans">持续<em class="pink">影像</em>的创作。</span>
+    <span data-lang="en">A Practice in <em class="pink">Moving Images</em>.</span>
   </h1>
   <div class="hero-corner-scroll hero-corner-fade">
     <span class="cue-arrow">
