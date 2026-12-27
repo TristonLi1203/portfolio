@@ -109,8 +109,9 @@
       color: var(--ink-light);
       white-space: nowrap;
     }
+    /* 字太小，强调色做底、字用黑，白底黑底上都看得清 */
     .lang-item.is-current {
-      color: var(--ink);
+      color: #0a0a0a; background: var(--pink);
       font-weight: 500;
     }
 
@@ -130,7 +131,8 @@
         padding           0.44s var(--ease-out-expo),
         border-left-width 0.44s var(--ease-out-expo),
         opacity           0.26s var(--ease-in-out),
-        color             0.2s  var(--ease-in-out);
+        color             0.2s  var(--ease-in-out),
+        background-color  0.2s  var(--ease-in-out);
     }
     .lang--opened .lang-item:not(.is-current) {
       max-width: 5rem;
@@ -138,7 +140,7 @@
       opacity: 1;
       border-left-width: 1px;
     }
-    @media (hover: hover) and (pointer: fine) { .lang-item:not(.is-current):hover { color: var(--ink); } }
+    @media (hover: hover) and (pointer: fine) { .lang-item:not(.is-current):hover { color: #0a0a0a; background: var(--butter); } }
 
     /* 三角跟着一起转，用同一条主曲线，收放才像一个动作 */
     .lang-item.is-current::after {
@@ -173,9 +175,11 @@
        "啪"地出现的。改用 visibility + opacity + transform 补间。
        transform-origin 设在右上角：弹出层应该从触发它的地方展开，
        而不是从自己中心（模态框才居中）。 */
+    /* 固定黑底，不跟页面反色：强调色的字在白底上看不清 */
     .hamburger-menu {
+      --border: rgba(255,255,255,0.1);
       position: fixed; top: 64px; right: 0;
-      width: 220px; background: var(--bg);
+      width: 220px; background: #0a0a0a;
       border-left: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       display: block; z-index: 199;
@@ -203,13 +207,15 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 18px 24px; font-size: 12px;
       letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--ink); text-decoration: none;
+      --tone: var(--pink);
+      color: var(--tone); text-decoration: none;
       border-bottom: 1px solid var(--border);
-      transition: background 0.2s var(--ease-in-out);
+      transition: background-color 0.2s var(--ease-in-out), color 0.2s var(--ease-in-out);
     }
+    .hamburger-menu a:nth-child(even) { --tone: var(--butter); }
     .hamburger-menu a:last-child { border-bottom: none; }
-    @media (hover: hover) and (pointer: fine) { .hamburger-menu a:hover { background: rgba(255,255,255,0.04); } }
-    .hamburger-menu a .arrow { color: var(--ink-light); font-size: 14px; }
+    @media (hover: hover) and (pointer: fine) { .hamburger-menu a:hover { background-color: var(--tone); color: #0a0a0a; } }
+    .hamburger-menu a .arrow { font-size: 14px; }
 
     /* ── HERO · vinyl reveal ──
        Layers bottom→top: staggered videos → radial white veil →
