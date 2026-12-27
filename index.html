@@ -13,6 +13,14 @@
   <link rel="stylesheet" href="motion.css?v=20261227">
   <style>
     /* ── Nohemi: latin only, so CJK falls through to Noto Sans SC ── */
+    /* 中文：OPPO Sans。目前只调用本机装好的字体，访客没装会退回系统中文字体。
+       字体文件不在仓库里：条款禁止改编和再分发，要做成网页字体得先拿到授权 */
+    @font-face { font-family: 'OPPO Sans Web'; font-weight: 300; src: local('OPPOSans L'), local('OPPOSans-L'); }
+    @font-face { font-family: 'OPPO Sans Web'; font-weight: 400; src: local('OPPOSans R'), local('OPPOSans-R'); }
+    @font-face { font-family: 'OPPO Sans Web'; font-weight: 500; src: local('OPPOSans M'), local('OPPOSans-M'); }
+    @font-face { font-family: 'OPPO Sans Web'; font-weight: 700; src: local('OPPOSans B'), local('OPPOSans-B'); }
+    @font-face { font-family: 'OPPO Sans Web'; font-weight: 900; src: local('OPPOSans H'), local('OPPOSans-H'); }
+
     @font-face {
       font-family: 'Nohemi';
       src: url('fonts/Nohemi-Light.woff2') format('woff2');
@@ -58,7 +66,7 @@
       /* 强调色都很浅，只用在黑底上（白底对比度不足 2:1，看不清） */
       --pink: #f8a5c2;
       --butter: #fce38a;
-      --sans: 'Nohemi', 'Noto Sans SC', system-ui, sans-serif;
+      --sans: 'Nohemi', 'OPPO Sans Web', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
     }
 
     html { overflow-x: hidden; }
@@ -660,8 +668,11 @@
       max-width: 19em;
       text-wrap: pretty;
     }
-    .lang-zh-hans .about-statement { line-height: 1.38; letter-spacing: 0; max-width: 16em; }
-    .about-statement em { font-style: normal; }
+    /* 中文字数少，放大一些，占的面积才和英文版接近。
+       换行只发生在词组（<i>）之间，不会拆词 */
+    .lang-zh-hans .about-statement { font-size: clamp(28px, 5vw, 92px); line-height: 1.26; letter-spacing: 0; max-width: 13.2em; }
+    .about-statement em, .about-statement i { font-style: normal; }
+    .about-statement i { white-space: nowrap; }
     .about-statement .pink   { --lit: var(--pink); }
     .about-statement .butter { --lit: var(--butter); }
     /* 逐词着色的载体：必须是 inline（非 inline-block），换行才与未拆分时完全一致 */
@@ -704,6 +715,11 @@
     span[data-lang], a[data-lang] { display: inline; }
     .lang-zh-hans span[data-lang]:not([data-lang="zh-hans"]) { display: none; }
     .lang-en       span[data-lang]:not([data-lang="en"])       { display: none; }
+
+    /* ── 中文字重 ── 标题一律 Heavy；小字用 Medium，太粗会糊 */
+    .lang-zh-hans { font-weight: 500; }
+    .lang-zh-hans :is(.hero-corner-title, .about-statement, .work-title, .work-info-title, .contact-headline) { font-weight: 900; }
+    .lang-zh-hans .contact-headline { line-height: 1.16; }
 
     /* ── RESPONSIVE ── */
     @media (max-width: 900px) {
@@ -864,6 +880,7 @@
 <!-- ═══════════════════════════════════════════════════════════
      大字介绍 · 想改文字就改下面两个 <span>（中 / 英各一份）
      <em class="pink"> 是粉色，<em class="butter"> 是奶油黄
+     中文里每个 <i>…</i> 是一个词组，换行只发生在词组之间，不会把词拆开
      ═══════════════════════════════════════════════════════════ -->
 <div class="arrival-track">
 <span class="arrival-anchor" id="about"></span>
@@ -873,7 +890,7 @@
     <span data-lang="en">About</span>
   </p>
   <h2 class="about-statement">
-    <span data-lang="zh-hans">李天天，<em class="pink">广州独立剪辑师</em>。为时尚影像、商业广告与品牌内容，<em class="butter">找到节奏，塑造情绪</em>。</span>
+    <span data-lang="zh-hans"><i>李天天，</i><i><em class="pink">广州独立剪辑师</em>。</i><i>为时尚影像、</i><i>商业广告</i><i>与品牌内容，</i><i><em class="butter">找到节奏，</em></i><i><em class="butter">塑造情绪</em>。</i></span>
     <span data-lang="en">Triston Li is an <em class="pink">independent film editor</em> in Guangzhou, finding the <em class="butter">rhythm and emotion</em> in fashion films, commercials and branded content.</span>
   </h2>
 </section>
