@@ -608,6 +608,8 @@
       transition: transform 0.25s var(--ease-out-expo);
     }
     .lightbox.open video { transform: none; transition-duration: 0.4s; }
+    /* 空播放器会缩成 300×150 的小窗，任何时候都不该露出来 */
+    .lightbox video:not([src]) { visibility: hidden; }
     .lightbox-close {
       position: absolute; top: 8px; right: 14px;
       /* 原来只有 30px 的字形，手机上很难点中 */
@@ -1817,11 +1819,13 @@
 
   /* ── LIGHTBOX ── */
   let lightboxOpener = null;   /* 关闭后焦点要还给它 */
+  let lightboxClear = 0;
 
   function openLightbox(src, opener) {
     const lb = document.getElementById('lightbox');
     const v = document.getElementById('lightboxVideo');
     lightboxOpener = opener || null;
+    clearTimeout(lightboxClear);   /* 刚关就又打开：别把新视频清掉 */
     v.src = src;
     lb.classList.add('open');
     autoClip.sync();
@@ -1836,10 +1840,12 @@
   function closeLightbox() {
     const lb = document.getElementById('lightbox');
     const v = document.getElementById('lightboxVideo');
+    if (!lb.classList.contains('open')) return;
     v.pause();
-    v.removeAttribute('src');
-    v.load();
     lb.classList.remove('open');
+    /* 等遮罩淡完（0.5s）再清空：没有视频的播放器会缩成 300×150，
+       提前清空就会在淡出途中露出一个小窗 */
+    lightboxClear = setTimeout(() => { v.removeAttribute('src'); v.load(); }, 600);
     autoClip.sync();
     lenis.start();
     /* 焦点还给触发它的卡片，否则键盘用户会掉回页面开头 */
