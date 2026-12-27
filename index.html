@@ -207,15 +207,14 @@
       letter-spacing: 0.08em; text-transform: uppercase;
       color: var(--ink); text-decoration: none;
       border-bottom: 1px solid var(--border);
-      transition: background-color 0.2s var(--ease-in-out), color 0.2s var(--ease-in-out);
+      transition: color 0.2s var(--ease-in-out);
     }
     .hamburger-menu a:last-child { border-bottom: none; }
     .hamburger-menu a .arrow { color: var(--ink-light); font-size: 14px; transition: color 0.2s var(--ease-in-out); }
-    /* 鼠标放上去整行填强调色，粉黄交替 */
+    /* 鼠标放上去字和箭头变强调色，粉黄交替 */
     @media (hover: hover) and (pointer: fine) {
-      .hamburger-menu a:hover { background-color: var(--pink); }
-      .hamburger-menu a:nth-child(even):hover { background-color: var(--butter); }
-      .hamburger-menu a:hover, .hamburger-menu a:hover .arrow { color: #0a0a0a; }
+      .hamburger-menu a:hover, .hamburger-menu a:hover .arrow { color: var(--pink); }
+      .hamburger-menu a:nth-child(even):hover, .hamburger-menu a:nth-child(even):hover .arrow { color: var(--butter); }
     }
 
     /* ── HERO · vinyl reveal ──
