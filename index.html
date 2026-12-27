@@ -1465,6 +1465,7 @@
      badge / title  [简体, 英文]
      poster 封面。没有就退回 color 色块
      clip   可选，鼠标悬停时播放的无声小片段（3–6 秒）
+     auto   可选，写 true 就不用悬停、滚到就自己播，提示别人封面会动。只给一条加
      focus  可选，封面的对焦点，如 '50% 20%'（裁切时优先保住这里） */
   const WORKS = [
     { shape: 'wide', badge: ['时尚', 'Fashion'],
@@ -1476,7 +1477,7 @@
     { shape: 'tall', ratio: 9 / 16, badge: ['时尚', 'Fashion'],
       title: ['FF 天才少女', 'FF Genius Girl'],
       poster: 'covers/ff-genius-girl.jpg',
-      clip:   'covers/ff-genius-girl.mp4',
+      clip:   'covers/ff-genius-girl.mp4', auto: true,
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E5%A4%A9%E6%89%8D%E5%B0%91%E5%A5%B3.mp4' },
 
     { shape: 'tall', badge: ['运动', 'Sport'],
@@ -1543,11 +1544,13 @@
   /* ── 悬停播放精华片段 ──
      停留 150ms 才开始加载，快速划过不产生流量；视频元素第一次用到时才创建。
      触屏没有悬停、reduced-motion 不想看动态，这两种情况只显示封面。 */
-  function attachClip(card, src) {
+  function attachClip(card, src, auto) {
     if (!Motion.canHover || Motion.reduced) return;
     let v = null, timer = 0, wanted = false;
 
     function play() {
+      clearTimeout(timer);
+      if (wanted) return;                                /* 已经在播，不从头来 */
       wanted = true;
       if (!v) {
         v = document.createElement('video');
@@ -1555,26 +1558,59 @@
         v.muted = v.loop = v.playsInline = true;
         v.src = src;
         /* 加载完时鼠标可能已经离开，那就不要再淡入 */
-        v.addEventListener('playing', () => { if (wanted) card.classList.add('is-playing'); });
+        v.addEventListener('playing', () => {
+          if (!wanted) return;
+          card.classList.add('is-playing');
+          if (!auto) autoClip.yieldTo(card);             /* 这条真的动起来了，自动播的那条才让位 */
+        });
         card.querySelector('.work-overlay').before(v);
       }
-      clearTimeout(timer);
       v.currentTime = 0;
       v.play().catch(() => {});
     }
-    function enter() { clearTimeout(timer); timer = setTimeout(play, 150); }
-    function leave() {
+    function stop() {
       wanted = false;
       clearTimeout(timer);
       card.classList.remove('is-playing');
       if (v) timer = setTimeout(() => v.pause(), 350);   /* 等淡出结束再停 */
     }
+    if (auto) { autoClip.init(card, play, stop); return; }
+
+    function enter() { clearTimeout(timer); timer = setTimeout(play, 150); }
+    function leave() { stop(); autoClip.release(card); }
     card.addEventListener('mouseenter', enter);
     card.addEventListener('mouseleave', leave);
     card.addEventListener('focus', () => { if (card.matches(':focus-visible')) enter(); });
     card.addEventListener('blur', leave);
     card.addEventListener('click', leave);               /* 打开完整视频时别在背后继续放 */
   }
+
+  /* ── 自动播的那一条（WORKS 里 auto: true）──
+     在画面里就播；别的封面动起来时退回静态，鼠标移开后再接着播。
+     滚出画面、打开完整视频时停下，不白费流量。 */
+  const autoClip = (() => {
+    let play = null, stop = null, inView = false, other = null, timer = 0;
+    function sync() {
+      if (!play) return;
+      clearTimeout(timer);
+      const open = document.getElementById('lightbox').classList.contains('open');
+      if (inView && !other && !open) play(); else stop();
+    }
+    return {
+      sync,
+      init(card, p, s) {
+        play = p; stop = s;
+        new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(card);
+      },
+      yieldTo(card) { other = card; sync(); },
+      /* 等一下再恢复：鼠标从一张移到另一张时，中间不会闪一下 */
+      release(card) {
+        if (other !== card) return;
+        other = null;
+        clearTimeout(timer); timer = setTimeout(sync, 500);
+      },
+    };
+  })();
 
   /* 版式全靠 CSS，窗口缩放时不用重建，所以只调用一次 */
   function buildWorkWall() {
@@ -1598,8 +1634,8 @@
         e.preventDefault();          /* 空格默认会把页面往下翻 */
         open();
       });
-      const { clip } = WORKS[+card.dataset.idx];
-      if (clip) attachClip(card, clip);
+      const { clip, auto } = WORKS[+card.dataset.idx];
+      if (clip) attachClip(card, clip, auto);
     });
   }
 
@@ -1782,6 +1818,7 @@
     lightboxOpener = opener || null;
     v.src = src;
     lb.classList.add('open');
+    autoClip.sync();
     lenis.stop();
     v.play().catch(() => {});
     /* .open 刚加上时样式还没刷新，元素仍是 visibility:hidden，
@@ -1797,6 +1834,7 @@
     v.removeAttribute('src');
     v.load();
     lb.classList.remove('open');
+    autoClip.sync();
     lenis.start();
     /* 焦点还给触发它的卡片，否则键盘用户会掉回页面开头 */
     if (lightboxOpener) { lightboxOpener.focus(); lightboxOpener = null; }
