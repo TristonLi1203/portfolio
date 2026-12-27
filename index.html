@@ -926,7 +926,7 @@
 <!-- 动效系统：平滑滚动、入场动画、帧率无关 lerp。
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
 <!-- 改了 motion.js / motion.css / vinyl-3d.js 就把 ?v= 换成新日期，否则浏览器会拿旧缓存配新页面，整页错位 -->
-<script src="motion.js?v=20261227"></script>
+<script src="motion.js?v=20261227b"></script>
 
 <script>
   gsap.registerPlugin(ScrollTrigger);
@@ -1177,8 +1177,10 @@
     scrollNudgeEl.classList.remove('is-visible');
   }
 
+  var editMode = false;   /* 摆位模式（按 E），下面多处要读 */
+  let heroST;
   function createHeroTriggers() {
-    const heroST = ScrollTrigger.create({
+    heroST = ScrollTrigger.create({
       trigger: '#heroStage',
       start: 'top top',
       end: '+=300%',
@@ -1194,7 +1196,7 @@
         /* keep nudging while the videos are revealed, so nobody thinks
            the vinyl/cards are click targets */
         const p = self.progress;
-        const show = self.isActive && p > 0.22 && p < 0.9;
+        const show = self.isActive && p * heroTl.duration() > Motion.CONFIG.hero.auto.land - 0.03 && p < 0.9;
         gsap.to(scrollNudgeEl, { opacity: show ? 1 : 0, duration: 0.35, overwrite: true });
         scrollNudgeEl.classList.toggle('is-visible', show);
       },
@@ -1209,6 +1211,92 @@
   }
 
   createHeroTriggers();
+
+  /* ── 穿孔自动播放 ──
+     首屏只有两个能停的位置：开头（整张唱片）和落点（已经穿到视频那边）。
+     在开头往下滚一下就自动播到落点，在落点往上滚一下就自动退回开头，
+     中间不停留。菜单跳转照常经过，不会被拦下。 */
+  (function initHeroAutoplay() {
+    const cfg = Motion.CONFIG.hero.auto;
+    const EDGE = 4;                                   // 离两端多近算"停在那里"
+    const land = () => Math.round(heroST.start + (heroST.end - heroST.start) * cfg.land / heroTl.duration());
+    const between = () => scrollY > EDGE && scrollY < land() - EDGE;
+    let playing = false, cooling = false, lastWheel = 0, lastDelta = 0, coolUntil = 0;
+    let byHand = false, lastY = scrollY, dir = 1, touchY = 0, idle = 0, guard = 0;
+
+    function finish() {
+      if (!playing) return;
+      clearTimeout(guard);
+      playing = false;
+      /* 触控板松手后还会滑一阵，这股余力要吃掉，否则一落地就冲过去了 */
+      cooling = true; coolUntil = performance.now() + 900;
+    }
+    function play(down) {
+      if (playing || editMode) return;
+      playing = true; byHand = false;
+      const y = down ? land() : 0, full = land();
+      if (Motion.reduced) { lenis.scrollTo(y, { immediate: true }); finish(); return; }
+      const secs = (down ? cfg.forward : cfg.back) * Math.max(0.35, Math.abs(y - scrollY) / full);
+      lenis.scrollTo(y, {
+        duration: secs, lock: true, force: true,
+        easing: x => x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x),
+        onComplete: finish,
+      });
+      guard = setTimeout(finish, secs * 1000 + 600);
+    }
+
+    /* 返回 true = 这次输入已经被接管 */
+    function intent(delta) {
+      if (playing) return true;
+      if (!delta || editMode || document.body.style.overflow === 'hidden') return false;
+      const y = scrollY, end = land();
+      if (delta > 0 && y < end - EDGE)              { play(true);  return true; }
+      if (delta < 0 && y > EDGE && y <= end + EDGE) { play(false); return true; }
+      return false;
+    }
+    const swallow = e => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
+
+    window.addEventListener('wheel', e => {
+      if (e.ctrlKey) return;                          // 双指缩放
+      const now = performance.now(), d = Math.abs(e.deltaY);
+      if (cooling) {
+        const fresh = now - lastWheel > 140 || (d > 20 && d > lastDelta * 1.6) || now > coolUntil;
+        lastWheel = now; lastDelta = d;
+        if (!fresh) { swallow(e); return; }
+        cooling = false;
+      }
+      lastWheel = now; lastDelta = d; byHand = true;
+      if (intent(e.deltaY)) swallow(e);
+    }, { capture: true, passive: false });
+
+    window.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; cooling = false; }, { capture: true, passive: true });
+    window.addEventListener('touchmove', e => {
+      if (e.touches.length > 1) return;
+      const d = touchY - e.touches[0].clientY;
+      byHand = true;
+      if (playing || cooling) { swallow(e); return; } // 播完手指还没抬，也不接着滚
+      if (Math.abs(d) > 2 && intent(d)) swallow(e);
+    }, { capture: true, passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select|button|^a$/i.test(document.activeElement.tagName)) return;
+      const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];
+      if (d && intent(d)) e.preventDefault();
+    });
+    document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) byHand = false; }, true);
+
+    window.addEventListener('scroll', () => {
+      const y = scrollY;
+      if (y !== lastY) dir = y > lastY ? 1 : -1;
+      lastY = y;
+      if (playing) return;
+      /* 从下面的视频区一路往上滚回来：越过落点就接着自动退到开头 */
+      if (byHand && dir < 0 && between()) { play(false); return; }
+      /* 兜底：拖滚动条、刷新页面等停在了半路，就近送到一端 */
+      clearTimeout(idle);
+      idle = setTimeout(() => { if (!playing && between()) play(dir > 0); }, 200);
+    }, { passive: true });
+  })();
 
   /* ── HERO 常驻微动 + 鼠标视差 ──
      这是"不碰也在动"的那一层。关键在于属性分工：
@@ -1618,7 +1706,7 @@
   });
 
   /* ── LAYOUT EDIT MODE (press E) ── */
-  let editMode = false;
+  editMode = false;
 
   function renderHud() {
     document.getElementById('hudValues').textContent =
