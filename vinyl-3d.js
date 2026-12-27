@@ -147,9 +147,13 @@ async function boot() {
   const tilt = new THREE.Group(), turn = new THREE.Group(), disc = new THREE.Group();
   tilt.add(turn); turn.add(disc); scene.add(tilt);
 
-  const label = await new THREE.TextureLoader().loadAsync('hero/vinyl-label-hd.webp?v=2');
-  label.colorSpace = THREE.SRGBColorSpace;
-  label.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  /* 两面的唱片标：正面柔粉，背面奶油黄 */
+  const [label, labelB] = await Promise.all(['pink', 'butter'].map(c =>
+    new THREE.TextureLoader().loadAsync(`hero/vinyl-label-${c}.webp`)));
+  for (const t of [label, labelB]) {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  }
 
   const uniforms = {
     uLabel: { value: label }, uHole: { value: HOLE },
@@ -157,10 +161,12 @@ async function boot() {
     uC: { value: [new THREE.Vector3(1.0, .99, .97), new THREE.Vector3(.34, .37, .42), new THREE.Vector3(.16, .16, .17)] },
   };
   const faceMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true });
+  const backMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true,
+    uniforms: { ...uniforms, uLabel: { value: labelB } } });
   const T = CFG.thickness / 2, EDGE = .985;
   const faceGeo = new THREE.CircleGeometry(EDGE, 192);
   const front = new THREE.Mesh(faceGeo, faceMat); front.position.z = T;
-  const back  = new THREE.Mesh(faceGeo, faceMat); back.position.z = -T; back.rotation.y = Math.PI;
+  const back  = new THREE.Mesh(faceGeo, backMat); back.position.z = -T; back.rotation.y = Math.PI;
   front.renderOrder = back.renderOrder = 2;
   disc.add(front, back);
 
