@@ -690,8 +690,10 @@
       margin-bottom: 64px; padding-bottom: 32px; border-bottom: 1px solid var(--border);
     }
     .contact-eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 20px; }
-    .contact-headline { font-size: clamp(40px,5vw,72px); color: var(--ink); font-weight: 400; line-height: 1.05; }
-    .contact-headline em { font-style: italic; color: var(--ink-mid); }
+    /* 和 About 一样逐词变色；这里是白底，所以从浅灰变到黑 */
+    .contact-headline { --lit: #0a0a0a; font-size: clamp(40px,5vw,72px); color: #d9d9d9; font-weight: 400; line-height: 1.05; }
+    .contact-headline em { font-style: normal; }
+    .contact-headline .pink { --lit: var(--pink); }
     .contact-links { display: flex; flex-direction: column; }
     .contact-row {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -728,7 +730,6 @@
       display: inline-block; width: 0.994em; height: 1em;
       vertical-align: -0.12em; overflow: visible; fill: currentColor;
     }
-    .contact-headline em .zh-glyph { transform: skewX(-14deg); transform-origin: 0 88%; }
     .zh-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .lang-zh-hans .contact-headline { line-height: 1.16; }
 
@@ -934,9 +935,9 @@
         <span data-lang="zh-hans">联系我</span>
         <span data-lang="en">Contact</span>
       </p>
-      <h2 class="contact-headline" data-reveal>
-        <span data-lang="zh-hans">我们一起，<br><em>创作点什么。</em></span>
-        <span data-lang="en">Let's create<br><em>something together.</em></span>
+      <h2 class="contact-headline">
+        <span data-lang="zh-hans">有项目？<br><em class="pink">聊一聊</em></span>
+        <span data-lang="en">Got a project?<br><em class="pink">Let's talk</em></span>
       </h2>
     </div>
     <div class="contact-links">
@@ -977,7 +978,7 @@
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
 <!-- 改了 motion.js / motion.css / vinyl-3d.js 就把 ?v= 换成新日期，否则浏览器会拿旧缓存配新页面，整页错位 -->
 <script src="motion.js?v=20261227c"></script>
-<script src="zh-titles.js?v=c2d064b3"></script>
+<script src="zh-titles.js?v=3cf934e4"></script>
 
 <script>
   gsap.registerPlugin(ScrollTrigger);
@@ -1716,7 +1717,7 @@
       ScrollTrigger.getAll().forEach(t => t.kill());
       createHeroTriggers();
       createInvertTrigger();
-      createAboutReveal();
+      createTextReveals();
       ScrollTrigger.refresh();
       if (Math.abs(scrollY - y) > 1) lenis.scrollTo(y, { immediate: true, force: true });
     }, 200);
@@ -1770,6 +1771,8 @@
     gsap.set('#vinylWrap', { opacity: 1 });
     lenis.start();
     createHeroTriggers();
+    createInvertTrigger();
+    createTextReveals();
     ScrollTrigger.refresh();
     heroAmbient.start();
   }
@@ -1893,14 +1896,13 @@
     });
   })();
 
-  /* ── ABOUT · 逐词滚动变色 ──
+  /* ── ABOUT / CONTACT · 逐词滚动变色 ──
      正文按词拆成 <span class="w">（中文按单字，这是中文场景下"词"的等价单位），
      再用 ScrollTrigger scrub 把滚动进度映射到一条 stagger 时间线上：
      颜色由暗灰实时插值到各词自己的 --lit（强调词是粉 / 奶油黄），形成自上而下的"阅读波"，
      向上滚会平滑退回。scrub 负责插值，因此无需逐帧测量每个词的位置。 */
   const CJK = '一-鿿㐀-䶿　-〿＀-￯';
   const WORD_TOKEN = new RegExp('[' + CJK + ']|[^\\s' + CJK + ']+|\\s+', 'g');
-  let aboutSplit = false;
 
   /* 只包裹文本节点，空白原样插回（英文才能继续在空格处换行） */
   function splitIntoWords(root) {
@@ -1924,47 +1926,52 @@
     });
   }
 
-  function createAboutReveal() {
-    const prose = document.querySelector('.about-statement');
+  /* 波形宽度 = 每词时长 : 词间错开。比值越大，同时处于过渡中的词越多。
+     EACH 由词数反推，保证最后一个词恰好在进度 1.0 收尾。 */
+  function lightWords(selector, wave, range) {
+    const prose = document.querySelector(selector);
     if (!prose) return;
 
     /* 只拆当前语言那一份：切语言是整页跳转，不存在页内切换。
        若两份都拆，波形会被稀释成只走一半。 */
-    if (!aboutSplit) {
+    if (!prose.dataset.split) {
       const lang = (document.body.className.match(/lang-([\w-]+)/) || [, 'en'])[1];
       prose.querySelectorAll('span[data-lang="' + lang + '"]').forEach(splitIntoWords);
-      aboutSplit = true;
+      prose.dataset.split = '1';
     }
 
     const words = prose.querySelectorAll('.w');
     if (!words.length) return;
-
-    /* 波形宽度 = 每词时长 : 词间错开。比值越大，同时处于过渡中的词越多。
-       大字介绍只有二十来个词，用 10 才看得出从左到右的推进；
-       EACH 由词数反推，保证最后一个词恰好在进度 1.0 收尾。 */
-    const WAVE = 10;
-    const EACH = 1 / (1 + (words.length - 1) / WAVE);
-    const step = EACH / WAVE;
+    const each = 1 / (1 + (words.length - 1) / wave);
 
     /* resize 会重建时间线：先清掉上次写的颜色，否则起点就是已点亮的颜色 */
     gsap.set(words, { clearProps: 'color' });
-    gsap.timeline({
-      scrollTrigger: {
-        /* 大字是 sticky 的，自己的位置算不准，直接按 Hero 的终点来定：
-           最后一张视频完全飞走后才开始亮，停留结束前全部亮完 */
-        start: () => heroST.end,
-        end:   () => heroST.end + innerHeight * 0.75,
-        scrub: 0.6,
-      },
-    }).to(words, {
+    gsap.timeline({ scrollTrigger: { ...range, scrub: 0.6 } }).to(words, {
       color: (i, el) => getComputedStyle(el).getPropertyValue('--lit').trim(),
       ease: 'expo.out',   /* ≈ cubic-bezier(.16,1,.3,1)，同参考站：入场即亮、尾段缓收 */
-      duration: EACH,
-      stagger: step,
+      duration: each,
+      stagger: each / wave,
     });
   }
 
-  createAboutReveal();
+  function createTextReveals() {
+    /* About 是 sticky 的，自己的位置算不准，直接按 Hero 的终点来定：
+       最后一张视频完全飞走后才开始亮，停留结束前全部亮完。
+       二十来个词，用 10 才看得出从左到右的推进 */
+    lightWords('.about-statement', 10, {
+      start: () => heroST.end,
+      end:   () => heroST.end + innerHeight * 0.75,
+    });
+    /* 联系标题在页面最底下，滚不了多远：终点不能超过页面尽头，否则永远亮不完 */
+    const title = document.querySelector('.contact-headline');
+    const top = () => title.getBoundingClientRect().top + scrollY;
+    lightWords('.contact-headline', 3, {
+      start: () => top() - innerHeight * 0.8,
+      end:   () => Math.min(top() - innerHeight * 0.4, ScrollTrigger.maxScroll(window) - 40),
+    });
+  }
+
+  createTextReveals();
 
   /* ── 中文大标题换成图形 ──
      必须在逐词拆分之后：图形放进 .w 里，跟着 .w 变色。
