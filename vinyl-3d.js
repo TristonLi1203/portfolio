@@ -387,8 +387,13 @@ async function boot() {
     set3D(true);
     if (y <= 4 && !reduced) {                               // 3D 版完全显出来之后再撤掉 CSS 版，中间不会透
       wrap.style.visibility = '';
-      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' })
-        .finished.finally(() => { if (on) wrap.style.visibility = 'hidden'; });
+      const fade = canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
+      const cut = () => { if (window.scrollY > 4) fade.finish(); };   // 过渡没完就开始滚，立刻换完
+      window.addEventListener('scroll', cut, { passive: true });
+      fade.finished.finally(() => {
+        window.removeEventListener('scroll', cut);
+        if (on) wrap.style.visibility = 'hidden';
+      });
     }
     return true;
   }
