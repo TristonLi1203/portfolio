@@ -352,10 +352,16 @@ async function boot() {
     shadow.position.set((.13 - mx * .1), -(.24 - my * .07), -.75);
     shadow.scale.setScalar(1.32);
 
-    const gone = d < -.06 || document.body.classList.contains('edit-mode');   // 已经穿到背面，或在摆位模式
-    canvas.style.visibility = gone ? 'hidden' : '';
+    vinyl.moved();
     renderer.render(scene, camera);
   }
+
+  /* 已经穿到背面，或在摆位模式，就藏起来。滚动动画每走一步也会直接调用它：
+     掉帧或刚加载完时渲染可能慢半拍，不能让旧画面留在视频前面 */
+  vinyl.moved = () => {
+    const gone = vinyl.cam.d < -.06 || document.body.classList.contains('edit-mode');
+    canvas.style.visibility = gone ? 'hidden' : '';
+  };
 
   /* 首屏在画面里才渲染 */
   let on = false, seen = false, raf = 0;

@@ -490,26 +490,24 @@
     }
 
     /* ── WORK ── */
-    /* 作品墙在 Hero 的下一层：镜头穿过四张视频，最后到达它。
-       .work-track 往上提，作品墙先停在视频后面不动（sticky），
-       Hero 的黑底变透明时它从深处露出来，Hero 放完才开始正常往上滚。
-       --hold 是它在后面等多久，要比 initHero 里开始变透明的时刻更早到位。 */
-    .work-track {
-      --hold: 130vh;
+    .work-section { padding: 96px 0 0; }   /* 作品墙通栏，左右不留边；上方让开导航 */
+
+    /* ── Hero 的下一层：大字介绍 ──
+       镜头穿过四张视频，最后到达这行字。
+       .arrival-track 往上提，大字先停在视频后面不动（sticky），
+       Hero 的黑底变透明时它从深处露出来；Hero 放完再停一会儿，等字逐个亮完才往上滚。
+       --hold 在视频后面等多久，--read 露出来以后停留多久 */
+    .arrival-track {
+      --hold: 130vh; --read: 60vh;
       position: relative; z-index: 1;
       margin-top: calc(-100vh - var(--hold));
     }
-    .work-track::after { content: ''; display: block; height: var(--hold); }
-    .work-anchor { position: absolute; top: var(--hold); }   /* 菜单跳到这里 */
-    .work-section {
-      position: sticky; top: 0;
-      padding: 96px 0 0;                  /* 通栏，左右不留边；上方让开导航 */
-      transform-origin: 50% 50vh;         /* 从屏幕中心放大，和镜头同一个方向 */
-    }
-    body.edit-mode .work-track { margin-top: 0; }
+    .arrival-track::after { content: ''; display: block; height: calc(var(--hold) + var(--read)); }
+    .arrival-anchor { position: absolute; top: calc(var(--hold) + var(--read)); }   /* 菜单跳到这里，字已全亮 */
+    body.edit-mode .arrival-track { margin-top: 0; }
     .hero-stage { z-index: 2; pointer-events: auto; }
-    .pin-spacer { pointer-events: none; }              /* GSAP 固定 Hero 时生成的占位层，别挡住下面的点击 */
-    .hero-stage.is-through { pointer-events: none; }   /* 视频飞走后，点击要落到作品墙上 */
+    .pin-spacer { pointer-events: none; }              /* GSAP 固定 Hero 时生成的占位层，别挡住下一层的点击 */
+    .hero-stage.is-through { pointer-events: none; }   /* 视频飞走后，点击要落到下一层 */
     .work-header {
       margin-left: 48px; margin-right: 48px;
       display: flex; justify-content: space-between; align-items: baseline;
@@ -641,9 +639,11 @@
     .about-section {
       display: grid;
       grid-template-columns: 3fr 9fr;
-      align-items: start;
-      /* 下方留半屏多：品牌区一露头页面就开始变白，要先让大字离场 */
-      padding: clamp(120px, 24vh, 240px) 48px 55vh;
+      align-items: start; align-content: center;
+      position: sticky; top: 0;
+      min-height: 100vh;
+      padding: 64px 48px 0;
+      transform-origin: 50% 50vh;         /* 从屏幕中心放大，和镜头同一个方向 */
     }
     .about-label {
       font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
@@ -714,7 +714,7 @@
       .card-4 { width: 40vw; }
       .brands-section { padding: 48px 20px; }
       .work-section { padding-top: 88px; }
-      .about-section { grid-template-columns: 1fr; gap: 28px; padding: 110px 20px 50vh; }
+      .about-section { grid-template-columns: 1fr; gap: 28px; padding: 64px 20px 0; }
       .about-label { padding-top: 0; }
       .contact-section { padding: 48px 20px; }
       .contact-top { gap: 40px; }   /* 方向已是纵向，窄屏只收紧间距 */
@@ -742,7 +742,7 @@
     @media (max-width: 480px) {
       .brands-section { padding: 40px 16px; }
       .work-header { margin: 0 16px 28px; }
-      .about-section { padding: 96px 16px 50vh; }
+      .about-section { padding: 64px 16px 0; }
       .contact-section { padding: 40px 16px; }
       .contact-headline { font-size: clamp(30px, 8.6vw, 44px); }
     }
@@ -860,10 +860,27 @@
   <button onclick="copyLayout()" data-press="scale">复制数值</button>
 </div>
 
+<!-- ABOUT -->
+<!-- ═══════════════════════════════════════════════════════════
+     大字介绍 · 想改文字就改下面两个 <span>（中 / 英各一份）
+     <em class="pink"> 是粉色，<em class="butter"> 是奶油黄
+     ═══════════════════════════════════════════════════════════ -->
+<div class="arrival-track">
+<span class="arrival-anchor" id="about"></span>
+<section class="about-section" id="aboutStage">
+  <p class="about-label" data-reveal>
+    <span data-lang="zh-hans">关于我</span>
+    <span data-lang="en">About</span>
+  </p>
+  <h2 class="about-statement">
+    <span data-lang="zh-hans">李天天，<em class="pink">广州独立剪辑师</em>。为时尚影像、商业广告与品牌内容，<em class="butter">找到节奏，塑造情绪</em>。</span>
+    <span data-lang="en">Triston Li is an <em class="pink">independent film editor</em> in Guangzhou, finding the <em class="butter">rhythm and emotion</em> in fashion films, commercials and branded content.</span>
+  </h2>
+</section>
+</div>
+
 <!-- WORK -->
-<div class="work-track">
-<span class="work-anchor" id="work"></span>
-<section class="work-section" id="workStage">
+<section class="work-section" id="work">
   <div class="work-header">
     <h2 class="work-title" data-reveal>
       <span data-lang="zh-hans">作品</span>
@@ -873,23 +890,6 @@
   </div>
 
   <div class="work-wall" id="workWall"></div>
-</section>
-</div>
-
-<!-- ABOUT -->
-<!-- ═══════════════════════════════════════════════════════════
-     大字介绍 · 想改文字就改下面两个 <span>（中 / 英各一份）
-     <em class="pink"> 是粉色，<em class="butter"> 是奶油黄
-     ═══════════════════════════════════════════════════════════ -->
-<section class="about-section" id="about">
-  <p class="about-label" data-reveal>
-    <span data-lang="zh-hans">关于我</span>
-    <span data-lang="en">About</span>
-  </p>
-  <h2 class="about-statement">
-    <span data-lang="zh-hans">李天天，<em class="pink">广州独立剪辑师</em>。为时尚影像、商业广告与品牌内容，<em class="butter">找到节奏，塑造情绪</em>。</span>
-    <span data-lang="en">Triston Li is an <em class="pink">independent film editor</em> in Guangzhou, finding the <em class="butter">rhythm and emotion</em> in fashion films, commercials and branded content.</span>
-  </h2>
 </section>
 
 <!-- BRANDS -->
@@ -1093,7 +1093,7 @@
   let navFlipAt = 0.68;   /* 导航栏从浅色换深色的进度 */
 
   let heroTl;
-  const WALL_AT = 0.88;   /* 作品墙开始露出来的时刻（第一张视频正飞过镜头） */
+  const NEXT_AT = 0.88;   /* 大字介绍开始露出来的时刻（第一张视频正飞过镜头） */
 
   function initHero() {
     if (heroTl) heroTl.kill();
@@ -1179,11 +1179,11 @@
       }, 0);
     });
 
-    /* ── 抵达作品墙 ── 黑底变透明，后面的作品墙从深处迎上来；视频始终在它前面 */
-    heroTl.to('#heroStage', { backgroundColor: 'rgba(10,10,10,0)', ease: 'none', duration: 0.36 }, WALL_AT);
+    /* ── 抵达大字介绍 ── 黑底变透明，后面的字从深处迎上来；视频始终在它前面 */
+    heroTl.to('#heroStage', { backgroundColor: 'rgba(10,10,10,0)', ease: 'none', duration: 0.36 }, NEXT_AT);
     if (!Motion.reduced) {
-      heroTl.fromTo('#workStage', { scale: 0.8 },
-        { scale: 1, ease: 'power1.out', duration: TL_END - WALL_AT }, WALL_AT);
+      heroTl.fromTo('#aboutStage', { scale: 0.8 },
+        { scale: 1, ease: 'power1.out', duration: TL_END - NEXT_AT }, NEXT_AT);
     }
 
     /* 镜头距离 + 孔后面的纵深：视频从更远处迎面而来，和镜头的前进连成一口气 */
@@ -1196,6 +1196,7 @@
       const step = () => {
         const t = heroTl.time();
         vinyl.cam.d = dollyDist(t);
+        if (vinyl.moved) vinyl.moved();
         const u = Math.min(Math.max((t - cover) / (till - cover), 0), 1);
         const s = t < cover ? 1 : FAR + (1 - FAR) * u * u * (3 - 2 * u);
         gsap.set('#heroCards', { scale: s });
@@ -1234,8 +1235,8 @@
         /* keep nudging while the videos are revealed, so nobody thinks
            the vinyl/cards are click targets */
         const p = self.progress;
-        heroStageEl.classList.toggle('is-through', p * heroTl.duration() > WALL_AT + 0.3);
-        const show = self.isActive && p * heroTl.duration() > Motion.CONFIG.hero.auto.land - 0.03 && p < 0.62;   /* 作品墙露出来之前收起 */
+        heroStageEl.classList.toggle('is-through', p * heroTl.duration() > NEXT_AT + 0.3);
+        const show = self.isActive && p * heroTl.duration() > Motion.CONFIG.hero.auto.land - 0.03 && p < 0.62;   /* 大字露出来之前收起 */
         gsap.to(scrollNudgeEl, { opacity: show ? 1 : 0, duration: 0.35, overwrite: true });
         scrollNudgeEl.classList.toggle('is-visible', show);
       },
@@ -1247,7 +1248,7 @@
        而 refresh() 不会为"状态未变化"触发 onToggle。 */
     mainNavEl.classList.toggle('on-light', heroST.isActive && heroST.progress < navFlipAt);
     heroStageEl.classList.toggle('is-animating', heroST.isActive);
-    heroStageEl.classList.toggle('is-through', heroST.progress * heroTl.duration() > WALL_AT + 0.3);
+    heroStageEl.classList.toggle('is-through', heroST.progress * heroTl.duration() > NEXT_AT + 0.3);
   }
 
   createHeroTriggers();
@@ -1603,10 +1604,7 @@
       '--nav-bg': 'rgba(255,255,255,0.85)',
       ease: 'none',
       duration: 1,
-    }, 0)
-    /* 大字在变白的前三分之一就淡出，粉和黄不会落到浅底上 */
-    .to('#about', { opacity: 0, ease: 'none', duration: 0.35 }, 0);
-    /* 变白从品牌区才开始。大字介绍必须排在它前面：强调色在白底上看不清。 */
+    }, 0);
   }
 
   createInvertTrigger();
@@ -1701,7 +1699,7 @@
     gsap.set('#heroVeil', { opacity: 0 });
     gsap.set('#vinylWrap', { scale: 1, opacity: 0 });
     gsap.set('#heroStage', { backgroundColor: '#0a0a0a' });
-    gsap.set('#workStage', { clearProps: 'transform' });
+    gsap.set('#aboutStage', { clearProps: 'transform' });
     heroStageEl.classList.remove('is-through');
     document.body.classList.add('edit-mode');
     renderHud();
@@ -1891,9 +1889,10 @@
     gsap.set(words, { clearProps: 'color' });
     gsap.timeline({
       scrollTrigger: {
-        trigger: prose,
-        start: 'top 80%',
-        end: 'bottom 68%',   /* 留一段全亮的停留，再进入变白 */
+        /* 大字是 sticky 的，自己的位置算不准，直接按 Hero 的终点来定：
+           最后一张视频快飞走时开始亮，停留结束前全部亮完 */
+        start: () => heroST.end - innerHeight * 0.4,
+        end:   () => heroST.end + innerHeight * 0.45,
         scrub: 0.6,
       },
     }).to(words, {
@@ -1911,6 +1910,6 @@
   Motion.reveal();
 
 </script>
-<script type="module" src="vinyl-3d.js?v=20261227e"></script>
+<script type="module" src="vinyl-3d.js?v=20261227f"></script>
 </body>
 </html>
