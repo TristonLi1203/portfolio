@@ -776,16 +776,16 @@
 <section class="hero-stage" id="heroStage">
   <div class="hero-cards" id="heroCards">
     <div class="card card-1">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" autoplay muted loop playsinline></video>
+      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" poster="hero/hero-01.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-2">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" autoplay muted loop playsinline></video>
+      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" poster="hero/hero-02.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-3">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" autoplay muted loop playsinline></video>
+      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" poster="hero/hero-03.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-4">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" autoplay muted loop playsinline></video>
+      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" poster="hero/hero-04.jpg" autoplay muted loop playsinline></video>
     </div>
   </div>
 
@@ -1251,14 +1251,18 @@
       guard = setTimeout(finish, secs * 1000 + 600);
     }
 
-    /* 返回 true = 这次输入已经被接管 */
-    function intent(delta) {
+    /* 这个方向的滚动该不该由自动播放接管 */
+    function claims(delta) {
       if (playing) return true;
       if (!delta || editMode || document.body.style.overflow === 'hidden') return false;
       const y = scrollY, end = land();
-      if (delta > 0 && y < end - EDGE)              { play(true);  return true; }
-      if (delta < 0 && y > EDGE && y <= end + EDGE) { play(false); return true; }
-      return false;
+      return delta > 0 ? y < end - EDGE : y > EDGE && y <= end + EDGE;
+    }
+    /* 返回 true = 这次输入已经被接管 */
+    function intent(delta) {
+      if (!claims(delta)) return false;
+      play(delta > 0);
+      return true;
     }
     const swallow = e => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
 
@@ -1281,7 +1285,8 @@
       const d = touchY - e.touches[0].clientY;
       byHand = true;
       if (playing || cooling) { swallow(e); return; } // 播完手指还没抬，也不接着滚
-      if (Math.abs(d) > 2 && intent(d)) swallow(e);
+      /* 第一下 touchmove 就得拦：放过它，iOS 会认定是系统滚动，后面再拦就晚了 */
+      if (Math.abs(d) > 2 ? intent(d) : claims(d)) swallow(e);
     }, { capture: true, passive: false });
 
     window.addEventListener('keydown', e => {
