@@ -358,11 +358,11 @@
       z-index: 3;
     }
     /* .pink 一直是柔粉；.side-b 平时是黑字，唱片翻到黄面才变黄（.is-side-b 由 vinyl-3d.js 加）。
-       黄比 --butter 深一点，奶油黄在白底上看不清 */
+       奶油黄在白底上偏淡是有意的：黑字时已经读过了 */
     .hero-corner-title em { font-style: normal; }
     .hero-corner-title .pink { color: var(--pink); }
     .hero-corner-title .side-b { transition: color 0.35s ease; }
-    .hero-stage.is-side-b .hero-corner-title .side-b { color: #f6cb3c; }
+    .hero-stage.is-side-b .hero-corner-title .side-b { color: var(--butter); }
     /* Scroll cue: centered at the bottom, bobbing arrow + label.
        Sits in its own lane so it never collides with the headline. */
     .hero-corner-scroll {
