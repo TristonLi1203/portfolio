@@ -318,7 +318,7 @@ async function boot() {
   }
 
   const L0 = [[-.75, .95, .95], [.95, -.75, .8], [.55, .95, .35]];
-  let last = 0;
+  let last = 0, wasBack = false;
   function frame(now) {
     const dt = last ? Math.min(now - last, 50) : 16.67; last = now;
     const step = dt / 16.67, k = vinyl.pose.k, t = now / 1000;
@@ -337,7 +337,9 @@ async function boot() {
     tilt.rotation.x = -(CFG.rest.x - (my * hold + ix) * CFG.gain) * k * RAD;   // CSS 的 y 轴朝下，符号相反
     tilt.rotation.y = ((CFG.rest.y + (mx * hold + iy) * CFG.gain) * k) * RAD;
     turn.rotation.set(fx.a * RAD, fy.a * RAD, 0);
-    tubeMat.uniforms.uBack.value = Math.cos(fx.a * RAD) * Math.cos(fy.a * RAD) < 0 ? 1 : 0;
+    const isBack = Math.cos(fx.a * RAD) * Math.cos(fy.a * RAD) < 0;
+    tubeMat.uniforms.uBack.value = isBack ? 1 : 0;
+    if (isBack !== wasBack) stage.classList.toggle('is-side-b', wasBack = isBack);   // 标题强调色跟着唱片标换
 
     disc.rotation.z = (spin - gsap.getProperty('#vinylDisc', 'rotation')) * RAD;
     /* 镜头。靠近孔时鼠标能让视线偏一点点，孔壁跟着错开，纵深就出来了 */
@@ -377,6 +379,7 @@ async function boot() {
 
   function set3D(v) {
     on = v;
+    if (!v) stage.classList.remove('is-side-b');            // CSS 版只有粉色这一面
     window.HERO_3D = v;                                     // 两版的滚动动画不同，切换时重建
     window.dispatchEvent(new Event('resize'));
     canvas.style.display = v ? 'block' : 'none';
