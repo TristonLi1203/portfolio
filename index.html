@@ -498,7 +498,7 @@
        Hero 的黑底变透明时它从深处露出来；Hero 放完再停一会儿，等字逐个亮完才往上滚。
        --hold 在视频后面等多久，--read 露出来以后停留多久 */
     .arrival-track {
-      --hold: 130vh; --read: 60vh;
+      --hold: 130vh; --read: 95vh;
       position: relative; z-index: 1;
       margin-top: calc(-100vh - var(--hold));
     }
@@ -1891,9 +1891,9 @@
     gsap.timeline({
       scrollTrigger: {
         /* 大字是 sticky 的，自己的位置算不准，直接按 Hero 的终点来定：
-           最后一张视频快飞走时开始亮，停留结束前全部亮完 */
-        start: () => heroST.end - innerHeight * 0.4,
-        end:   () => heroST.end + innerHeight * 0.45,
+           最后一张视频完全飞走后才开始亮，停留结束前全部亮完 */
+        start: () => heroST.end,
+        end:   () => heroST.end + innerHeight * 0.75,
         scrub: 0.6,
       },
     }).to(words, {
