@@ -490,17 +490,26 @@
     }
 
     /* ── WORK ── */
-    /* 作品墙通栏，左右不留边。
-       负的 margin 让它提前滑上来盖住 Hero 的尾巴：最后两张视频还在飞，作品墙已经进场，
-       中间不会空出一整屏黑。数值越大越早进场。 */
-    .work-section {
-      --overlap: 96vh;
+    /* 作品墙在 Hero 的下一层：镜头穿过四张视频，最后到达它。
+       .work-track 往上提，作品墙先停在视频后面不动（sticky），
+       Hero 的黑底变透明时它从深处露出来，Hero 放完才开始正常往上滚。
+       --hold 是它在后面等多久，要比 initHero 里开始变透明的时刻更早到位。 */
+    .work-track {
+      --hold: 130vh;
       position: relative; z-index: 1;
-      margin-top: calc(var(--overlap) * -1);
-      padding: 48px 0 0;
-      background: var(--bg);
+      margin-top: calc(-100vh - var(--hold));
     }
-    body.edit-mode .work-section { margin-top: 0; }
+    .work-track::after { content: ''; display: block; height: var(--hold); }
+    .work-anchor { position: absolute; top: var(--hold); }   /* 菜单跳到这里 */
+    .work-section {
+      position: sticky; top: 0;
+      padding: 96px 0 0;                  /* 通栏，左右不留边；上方让开导航 */
+      transform-origin: 50% 50vh;         /* 从屏幕中心放大，和镜头同一个方向 */
+    }
+    body.edit-mode .work-track { margin-top: 0; }
+    .hero-stage { z-index: 2; pointer-events: auto; }
+    .pin-spacer { pointer-events: none; }              /* GSAP 固定 Hero 时生成的占位层，别挡住下面的点击 */
+    .hero-stage.is-through { pointer-events: none; }   /* 视频飞走后，点击要落到作品墙上 */
     .work-header {
       margin-left: 48px; margin-right: 48px;
       display: flex; justify-content: space-between; align-items: baseline;
@@ -704,7 +713,7 @@
       .card-3 { width: 58vw; }
       .card-4 { width: 40vw; }
       .brands-section { padding: 48px 20px; }
-      .work-section { padding-top: 48px; }
+      .work-section { padding-top: 88px; }
       .about-section { grid-template-columns: 1fr; gap: 28px; padding: 110px 20px 50vh; }
       .about-label { padding-top: 0; }
       .contact-section { padding: 48px 20px; }
@@ -852,7 +861,9 @@
 </div>
 
 <!-- WORK -->
-<section class="work-section" id="work">
+<div class="work-track">
+<span class="work-anchor" id="work"></span>
+<section class="work-section" id="workStage">
   <div class="work-header">
     <h2 class="work-title" data-reveal>
       <span data-lang="zh-hans">作品</span>
@@ -863,6 +874,7 @@
 
   <div class="work-wall" id="workWall"></div>
 </section>
+</div>
 
 <!-- ABOUT -->
 <!-- ═══════════════════════════════════════════════════════════
@@ -1081,6 +1093,8 @@
   let navFlipAt = 0.68;   /* 导航栏从浅色换深色的进度 */
 
   let heroTl;
+  const WALL_AT = 0.88;   /* 作品墙开始露出来的时刻（第一张视频正飞过镜头） */
+
   function initHero() {
     if (heroTl) heroTl.kill();
     layoutCards();
@@ -1165,6 +1179,13 @@
       }, 0);
     });
 
+    /* ── 抵达作品墙 ── 黑底变透明，后面的作品墙从深处迎上来；视频始终在它前面 */
+    heroTl.to('#heroStage', { backgroundColor: 'rgba(10,10,10,0)', ease: 'none', duration: 0.36 }, WALL_AT);
+    if (!Motion.reduced) {
+      heroTl.fromTo('#workStage', { scale: 0.8 },
+        { scale: 1, ease: 'power1.out', duration: TL_END - WALL_AT }, WALL_AT);
+    }
+
     /* 镜头距离 + 孔后面的纵深：视频从更远处迎面而来，和镜头的前进连成一口气 */
     vinyl.cam.d = DOLLY.D0;
     gsap.set('#heroCards', { scale: 1 });
@@ -1213,7 +1234,8 @@
         /* keep nudging while the videos are revealed, so nobody thinks
            the vinyl/cards are click targets */
         const p = self.progress;
-        const show = self.isActive && p * heroTl.duration() > Motion.CONFIG.hero.auto.land - 0.03 && p < 0.64;   /* 作品墙进场前收起 */
+        heroStageEl.classList.toggle('is-through', p * heroTl.duration() > WALL_AT + 0.3);
+        const show = self.isActive && p * heroTl.duration() > Motion.CONFIG.hero.auto.land - 0.03 && p < 0.62;   /* 作品墙露出来之前收起 */
         gsap.to(scrollNudgeEl, { opacity: show ? 1 : 0, duration: 0.35, overwrite: true });
         scrollNudgeEl.classList.toggle('is-visible', show);
       },
@@ -1225,6 +1247,7 @@
        而 refresh() 不会为"状态未变化"触发 onToggle。 */
     mainNavEl.classList.toggle('on-light', heroST.isActive && heroST.progress < navFlipAt);
     heroStageEl.classList.toggle('is-animating', heroST.isActive);
+    heroStageEl.classList.toggle('is-through', heroST.progress * heroTl.duration() > WALL_AT + 0.3);
   }
 
   createHeroTriggers();
@@ -1678,6 +1701,8 @@
     gsap.set('#heroVeil', { opacity: 0 });
     gsap.set('#vinylWrap', { scale: 1, opacity: 0 });
     gsap.set('#heroStage', { backgroundColor: '#0a0a0a' });
+    gsap.set('#workStage', { clearProps: 'transform' });
+    heroStageEl.classList.remove('is-through');
     document.body.classList.add('edit-mode');
     renderHud();
   }
