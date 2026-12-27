@@ -40,7 +40,7 @@ const MOTION = {
 
     /* 穿孔自动播放。land = 落点在 Hero 时间线上的位置（0.53 刚好穿出孔，
        0.58 视频开始向前飞），forward / back = 往下、往回各播几秒。 */
-    auto: { land: 0.6, forward: 2.2, back: 1.6 },
+    auto: { land: 0.6, forward: 1.6, back: 1.6 },
 
     /* 3D 黑胶。rest = 没碰鼠标时的倾斜角度（度），gain = 鼠标到屏幕边缘时
        再多转多少度，lerp 越小越"沉"，idle = 静止时自己晃动的幅度（0 关闭），
