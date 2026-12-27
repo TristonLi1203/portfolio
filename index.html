@@ -255,7 +255,6 @@
     .hero-stage.is-animating .hero-veil  { will-change: opacity; }
     .hero-stage.is-animating .vinyl-wrap { will-change: transform; }
     .hero-stage.is-animating .vinyl-disc { will-change: transform; }
-    .brand-cloud.is-spinning .brand-tag  { will-change: transform, opacity; }
 
     /* Layer 2: radial veil — brighter core, near-solid white edges */
     .hero-veil {
@@ -452,34 +451,41 @@
     @media (hover: hover) and (pointer: fine) { .edit-hud button:hover { opacity: 0.85; } }
 
     /* ── BRANDS ── */
-    .brands-section { padding: 64px 48px; }
+    .brands-section { padding: 120px 48px; overflow: hidden; }
     .brands-label {
       font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
       color: var(--ink-light); margin-bottom: 40px; text-align: center;
     }
-    /* 3D rotating brand cloud */
-    .brand-cloud {
-      position: relative;
-      height: 460px;
-      max-width: 720px;
-      margin: 0 auto;
-      overflow: visible;
+    /* 品牌墙：单色标志，一行缓缓横移，两边淡出。
+       思路来自 fancy-ui 的 LogoCloud（MIT, RamaHerbin），用原生 CSS 重写。
+       --h 是每个标志各自的高度：按面积和笔画轻重算过，看起来才一样大 */
+    .brand-strip { --gap: 88px; margin: 0 -48px; }
+    .brand-strip img {
+      display: block; flex: none;
+      height: calc(var(--h) * var(--k, 1) * 1px); width: auto;
+      filter: brightness(0); opacity: 0.86;
     }
-    .brand-tag {
-      position: absolute;
-      left: 50%; top: 50%;
-      user-select: none;
-      pointer-events: none;
+    .brand-strip {
+      display: flex; overflow: hidden;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
     }
-    .brand-tag img {
-      height: 44px; width: auto;
-      max-width: 180px;
-      object-fit: contain;
-      display: block;
+    .brand-strip .brand-track {
+      display: flex; flex: none; align-items: center;
+      gap: var(--gap); padding-right: var(--gap);
+      animation: brandSlide 64s linear infinite;
+      animation-play-state: paused;
     }
+    .brand-strip.is-running .brand-track { animation-play-state: running; }
+    @keyframes brandSlide { to { transform: translateX(-100%); } }
+
     @media (max-width: 640px) {
-      .brand-cloud { height: 320px; }
-      .brand-tag img { height: 30px; max-width: 120px; }
+      .brand-strip { --gap: 52px; --k: 0.78; margin: 0 -20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brand-strip { -webkit-mask-image: none; mask-image: none; }
+      .brand-strip .brand-track { animation: none; flex: 1; flex-wrap: wrap; justify-content: center; row-gap: 40px; padding: 0 24px; }
+      .brand-strip .brand-track + .brand-track { display: none; }
     }
 
     /* ── WORK ── */
@@ -869,7 +875,7 @@
     <span data-lang="zh-hans">合作品牌</span>
     <span data-lang="en">Selected Clients</span>
   </p>
-  <div class="brand-cloud" id="brandCloud"></div>
+  <div class="brand-strip" id="brandStrip"></div>
 </section>
 
 <!-- CONTACT -->
@@ -1566,129 +1572,41 @@
 
   createInvertTrigger();
 
-  /* ── 3D BRAND CLOUD ── */
-  /* Brand names distributed on a sphere (fibonacci lattice), auto-rotating;
-     hovering steers the rotation like TagCanvas. DOM elements (not canvas)
-     so colors follow the CSS variables through the dark→light inversion. */
+  /* ── 品牌墙 ──
+     h = 显示高度（px）。加新标志时，扁长的给 24–32，方的给 50–58 */
   const BRANDS = [
-    { name: 'FILA',            src: 'logos/fila.png' },
-    { name: 'MO&Co.',          src: 'logos/moco.png' },
-    { name: 'CryingCenter',    src: 'logos/cryingcenter.png' },
-    { name: 'KELME',           src: 'logos/kelme.png' },
-    { name: 'HOKA',            src: 'logos/hoka.png' },
-    { name: 'XTEP 特步',        src: 'logos/xtep.png' },
-    { name: 'URBAN REVIVO',    src: 'logos/urban-revivo.png' },
-    { name: 'LI-NING 李宁',     src: 'logos/lining.png' },
-    { name: 'Levi\'s',         src: 'logos/levis.png' },
-    { name: 'STACCATO 思加图',  src: 'logos/staccato.png' },
-    { name: '蕉下 Beneunder',   src: 'logos/beneunder.png' },
-    { name: 'MOLSION 陌森',     src: 'logos/molsion.png' },
-    { name: 'BELLE 百丽',       src: 'logos/belle.png' },
+    { name: 'FILA',            src: 'logos/fila-trim.png', h: 52 },
+    { name: 'MO&Co.',          src: 'logos/moco.png', h: 27 },
+    { name: 'CryingCenter',    src: 'logos/cryingcenter.png', h: 45 },
+    { name: 'KELME',           src: 'logos/kelme.png', h: 58 },
+    { name: 'HOKA',            src: 'logos/hoka.png', h: 31 },
+    { name: 'XTEP 特步',        src: 'logos/xtep.png', h: 33 },
+    { name: 'URBAN REVIVO',    src: 'logos/urban-revivo.png', h: 57 },
+    { name: 'LI-NING 李宁',     src: 'logos/lining.png', h: 47 },
+    { name: 'Levi\'s',         src: 'logos/levis.png', h: 38 },
+    { name: 'STACCATO 思加图',  src: 'logos/staccato.png', h: 29 },
+    { name: '蕉下 Beneunder',   src: 'logos/beneunder.png', h: 58 },
+    { name: 'MOLSION 陌森',     src: 'logos/molsion.png', h: 45 },
+    { name: 'BELLE 百丽',       src: 'logos/belle.png', h: 26 },
   ];
 
-  (function initBrandCloud() {
-    const box = document.getElementById('brandCloud');
-    if (!box) return;
-
-    const N = BRANDS.length;
-    const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-    const pts = [];
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(1 - y * y);
-      const th = GOLDEN * i;
-      const el = document.createElement('span');
-      el.className = 'brand-tag';
-      const img = document.createElement('img');
-      img.src = BRANDS[i].src;
-      img.alt = BRANDS[i].name;
-      el.appendChild(img);
-      box.appendChild(el);
-      pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, el });
-    }
-
-    let W = box.clientWidth, H = box.clientHeight;
-    new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; }).observe(box);
-
-    /* rotation velocity — defaults to slow drift, steered by hover */
-    const DRIFT_X = 0.0022, DRIFT_Y = 0.0009;
-    const STEER = Motion.CONFIG.follow.cloudSteer;
-    const STICK = Motion.CONFIG.follow.cloudDrift;
-    let vx = DRIFT_X, vy = DRIFT_Y, tx = vx, ty = vy;
-
-    /* 只在真有鼠标的设备上接转向：触屏上 mousemove 要么不来，
-       要么是点击合成出来的一次假事件，绑了只会让转速莫名跳一下 */
-    if (Motion.canHover) {
-      box.parentElement.addEventListener('mousemove', e => {
-        const rect = box.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) / rect.width - 0.5;
-        const my = (e.clientY - rect.top) / rect.height - 0.5;
-        tx = mx * STEER;
-        ty = -my * STEER;
+  (function initBrandStrip() {
+    const box = document.getElementById('brandStrip');
+    /* 三份一样的首尾相接才能无缝；只有第一份读屏可见 */
+    for (let i = 0; i < 3; i++) {
+      const track = document.createElement('div');
+      track.className = 'brand-track';
+      if (i) track.setAttribute('aria-hidden', 'true');
+      BRANDS.forEach(b => {
+        const img = new Image();
+        img.src = b.src; img.alt = i ? '' : b.name;
+        img.style.setProperty('--h', b.h);
+        track.appendChild(img);
       });
-      box.parentElement.addEventListener('mouseleave', () => { tx = DRIFT_X; ty = DRIFT_Y; });
+      box.appendChild(track);
     }
-
-    /* 规则 1 — rAF 必须有停止条件；规则 4 — 离屏即暂停。
-       只有品牌云进入视口才转动，离开立即取消，避免永久空转耗电。 */
-    let rafId = 0, running = false, lastT = 0;
-
-    function start() {
-      if (running) return;
-      running = true;
-      box.classList.add('is-spinning');      /* 此时才提升图层 */
-      rafId = requestAnimationFrame(tick);
-    }
-    function stop() {
-      if (!running) return;
-      running = false;
-      lastT = 0;                             /* 下次重启别拿陈旧时间戳算 dt */
-      cancelAnimationFrame(rafId);
-      box.classList.remove('is-spinning');   /* 释放图层 */
-    }
-
-    new IntersectionObserver(
-      ([e]) => (e.isIntersecting ? start() : stop()),
-      { rootMargin: '200px' }
-    ).observe(box);
-
-    /* 标签页切到后台时也停（visibilitychange 比 rAF 节流更可靠） */
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stop();
-      else if (box.getBoundingClientRect().top < innerHeight + 200) start();
-    });
-
-    function tick(now) {
-      if (!running) return;
-      /* 帧率无关：120Hz 屏上帧间隔只有一半，固定系数会让收敛快一倍，
-         所以按实际 dt 换算等效系数（见 Motion.lerpFactor） */
-      const dt = lastT ? now - lastT : 16.67;
-      lastT = now;
-      const k = Motion.lerpFactor(STICK, dt);
-      vx += (tx - vx) * k;
-      vy += (ty - vy) * k;
-      const R = Math.min(W, H) * 0.42;
-      const cx = Math.cos(vy), sx = Math.sin(vy);
-      const cy = Math.cos(vx), sy = Math.sin(vx);
-      pts.forEach(p => {
-        /* rotate around X (pitch), then Y (yaw) */
-        let y = p.y * cx - p.z * sx;
-        let z = p.y * sx + p.z * cx;
-        p.y = y; p.z = z;
-        let x = p.x * cy + p.z * sy;
-        z = -p.x * sy + p.z * cy;
-        p.x = x; p.z = z;
-
-        const depth = (p.z + 1) / 2;              /* 0 = back, 1 = front */
-        const scale = 0.5 + 0.5 * depth;
-        p.el.style.transform =
-          `translate(-50%,-50%) translate(${p.x * R}px, ${p.y * R}px) scale(${scale.toFixed(3)})`;
-        p.el.style.opacity = (0.18 + 0.82 * depth).toFixed(3);
-        p.el.style.zIndex = Math.round(depth * 100);
-      });
-      rafId = requestAnimationFrame(tick);
-    }
-    /* 不在此处直接 tick()：由 IntersectionObserver 决定何时开始 */
+    new IntersectionObserver(([e]) => box.classList.toggle('is-running', e.isIntersecting),
+      { rootMargin: '100px' }).observe(box);
   })();
 
   /* Recompute on resize */
@@ -1697,11 +1615,14 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (editMode) { enterEditMode(); return; }
+      /* 拆掉 pin 的瞬间页面会变短，靠下的位置会被浏览器往上推；重建后送回原处 */
+      const y = scrollY;
       ScrollTrigger.getAll().forEach(t => t.kill());
       createHeroTriggers();
       createInvertTrigger();
       createAboutReveal();
       ScrollTrigger.refresh();
+      if (Math.abs(scrollY - y) > 1) lenis.scrollTo(y, { immediate: true, force: true });
     }, 200);
   });
 
