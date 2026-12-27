@@ -10,7 +10,7 @@
   <link rel="preload" href="fonts/Nohemi-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <!-- 动效系统：缓动变量 + 入场动画。必须同步放在 head，
        因为入场元素初始是 opacity:0，这个文件晚到一帧就会闪一下 -->
-  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="motion.css?v=20261227">
   <style>
     /* ── Nohemi: latin only, so CJK falls through to Noto Sans SC ── */
     @font-face {
@@ -270,38 +270,82 @@
       pointer-events: none;
     }
 
-    /* Layer 3: vinyl — wrap handles scale, img handles rotation */
+    /* Layer 3: vinyl — 纯 CSS 3D，没有 WebGL。
+       wrap  滚动时缩放 + 中心孔放大（mask），比唱片大一圈，给倾斜和投影留余量
+       tilt  鼠标驱动的倾斜（JS 写 transform）
+       rim   几层薄片沿 Z 叠出盘边厚度
+       face  盘面：底色 → 反光 → 纹路 → 唱片标 → 整体光泽
+       反光层不跟唱片转，只跟光走——这是"真材质"的关键 */
     .vinyl-wrap {
       position: absolute;
       left: 50%; top: 50%;
-      width: 58vmin; height: 58vmin;
+      width: 84vmin; height: 84vmin;
       pointer-events: none;
+      perspective: 150vmin;
       /* expanding center hole: scroll grows --hole so the camera appears
-         to pass through the vinyl's hole (the PNG's real hole is tiny) */
-      --hole: 1%;
+         to pass through the vinyl's hole */
+      --hole: 0.5%;
       -webkit-mask-image: radial-gradient(circle farthest-side at 50% 50%,
         transparent calc(var(--hole) - 0.5%), #000 var(--hole));
       mask-image: radial-gradient(circle farthest-side at 50% 50%,
         transparent calc(var(--hole) - 0.5%), #000 var(--hole));
     }
-    .vinyl-disc {
-      position: absolute;
-      left: 50%; top: 50%;
-      height: 100%; width: auto;
+    .vinyl-shadow {
+      position: absolute; inset: 14%;
+      border-radius: 50%;
+      background: radial-gradient(circle closest-side,
+        rgba(24,24,34,0.34) 0%, rgba(24,24,34,0.27) 55%, rgba(24,24,34,0.13) 76%, rgba(24,24,34,0.04) 90%, transparent 100%);
     }
-    /* Layer 4: static gloss — the disc spins underneath it */
-    .vinyl-gloss {
+    .vinyl-tilt {
+      position: absolute; inset: 15.5%;          /* 84vmin 里的 58vmin */
+      transform-style: preserve-3d;
+    }
+    .vinyl-rim, .vinyl-face {
       position: absolute; inset: 0;
       border-radius: 50%;
-      background: linear-gradient(
-        135deg,
-        rgba(255,255,255,0.32) 0%,
-        rgba(255,255,255,0.06) 30%,
-        transparent 48%,
-        transparent 62%,
-        rgba(255,255,255,0.12) 100%
-      );
+      -webkit-mask-image: radial-gradient(circle closest-side, transparent 3.6%, #000 3.9%);
+      mask-image: radial-gradient(circle closest-side, transparent 3.6%, #000 3.9%);
     }
+    .vinyl-rim {
+      background: conic-gradient(
+        #6d7078, #b9bcc5 12%, #f4f5f8 22%, #a9acb6 30%, #dfe1e8 38%,
+        #8b8e98 47%, #d3d5dd 56%, #777a83 68%, #c4c7cf 80%, #85888f 90%, #6d7078);
+    }
+    .vinyl-face { overflow: hidden; background: #0b0b0d; }
+    .vinyl-sheen, .vinyl-grooves, .vinyl-glare {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      border-radius: 50%;
+    }
+    /* 黑胶纹路的反光是对称的两道扇形；一宽一窄，转速不同，光才有层次 */
+    .vinyl-sheen-wide {
+      background: conic-gradient(from -90deg,
+        rgba(214,222,240,0.50) 0deg, rgba(214,222,240,0.20) 20deg, transparent 52deg,
+        transparent 128deg, rgba(214,222,240,0.16) 158deg, rgba(214,222,240,0.40) 180deg,
+        rgba(214,222,240,0.16) 202deg, transparent 232deg,
+        transparent 308deg, rgba(214,222,240,0.20) 340deg, rgba(214,222,240,0.50) 360deg);
+    }
+    .vinyl-sheen-fine {
+      background: conic-gradient(from -90deg,
+        rgba(255,255,255,0.50) 0deg, rgba(255,255,255,0.18) 12deg, transparent 28deg,
+        transparent 156deg, rgba(255,255,255,0.14) 170deg, rgba(255,255,255,0.36) 180deg,
+        rgba(255,255,255,0.14) 190deg, transparent 204deg,
+        transparent 334deg, rgba(255,255,255,0.18) 348deg, rgba(255,255,255,0.50) 360deg);
+    }
+    .vinyl-disc {
+      position: absolute; inset: 28.4%;          /* 唱片标：盘面直径的 43.2% */
+      width: 43.2%; height: 43.2%;
+      display: block; border-radius: 50%;
+    }
+    /* 整体光泽：一团跟着鼠标滑过盘面的柔光，唱片标上也有 */
+    .vinyl-glare {
+      inset: -50%; width: 200%; height: 200%;
+      background: radial-gradient(circle closest-side,
+        rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.08) 28%, transparent 58%);
+    }
+    .hero-stage.is-animating .vinyl-tilt,
+    .hero-stage.is-animating .vinyl-sheen,
+    .hero-stage.is-animating .vinyl-glare { will-change: transform; }
 
     /* Corner texts (fade out early in the scroll) */
     .hero-corner-title {
@@ -339,8 +383,8 @@
     }
     .hero-corner-scroll .cue-arrow svg { display: block; }
     @keyframes cueBob {
-      0%, 100% { transform: translateX(-50%) translateY(0);   opacity: 0.72; }
-      50%      { transform: translateX(-50%) translateY(9px); opacity: 1; }
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(9px); }
     }
 
     /* Persistent hint while the videos are on screen */
@@ -677,6 +721,11 @@
       .contact-headline { font-size: clamp(30px, 8.6vw, 44px); }
     }
   </style>
+  <style>
+    /* 3D 黑胶的画布；没加载好之前显示 .vinyl-wrap 里的 CSS 版 */
+    #vinyl3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+  <link rel="modulepreload" href="vendor/three.min.js">
 </head>
 <body class="lang-en">
 
@@ -737,12 +786,18 @@
   <!-- Layer 2: radial veil -->
   <div class="hero-veil" id="heroVeil"></div>
 
-  <!-- Layer 3+4: vinyl (wrap scales, disc rotates, gloss static) -->
-  <div class="vinyl-wrap" id="vinylWrap">
-    <img class="vinyl-disc" id="vinylDisc"
-         src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herocover.png"
-         alt="Triston Li — vinyl">
-    <div class="vinyl-gloss"></div>
+  <!-- Layer 3: vinyl（CSS 3D，纹路由 JS 画在 canvas 上） -->
+  <div class="vinyl-wrap" id="vinylWrap" role="img" aria-label="Triston Li — vinyl">
+    <div class="vinyl-shadow" id="vinylShadow"></div>
+    <div class="vinyl-tilt" id="vinylTilt">
+      <div class="vinyl-face" id="vinylFace">
+        <div class="vinyl-sheen vinyl-sheen-wide" id="vinylSheenWide"></div>
+        <div class="vinyl-sheen vinyl-sheen-fine" id="vinylSheenFine"></div>
+        <canvas class="vinyl-grooves" id="vinylGrooves" width="1400" height="1400"></canvas>
+        <img class="vinyl-disc" id="vinylDisc" src="hero/vinyl-label-hd.webp?v=2" alt="">
+        <div class="vinyl-glare" id="vinylGlare"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Corner texts -->
@@ -870,7 +925,8 @@
 
 <!-- 动效系统：平滑滚动、入场动画、帧率无关 lerp。
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
-<script src="motion.js"></script>
+<!-- 改了 motion.js / motion.css / vinyl-3d.js 就把 ?v= 换成新日期，否则浏览器会拿旧缓存配新页面，整页错位 -->
+<script src="motion.js?v=20261227"></script>
 
 <script>
   gsap.registerPlugin(ScrollTrigger);
@@ -931,14 +987,92 @@
     });
   }
 
+  /* ── 3D 黑胶 ──
+     pose.k：1 = 静止时的倾斜姿态，0 = 正对镜头。滚动把它收到 0，
+     这样"穿过中心孔"时唱片是正的。鼠标只改目标值，由下面的常驻循环平滑。 */
+  const vinyl = (function initVinyl() {
+    const cfg = Motion.CONFIG.hero.vinyl;
+    const $ = id => document.getElementById(id);
+    const tilt = $('vinylTilt'), face = $('vinylFace'), wide = $('vinylSheenWide'),
+          fine = $('vinylSheenFine'), glare = $('vinylGlare'), shadow = $('vinylShadow');
+
+    /* 盘边厚度：几层薄片叠在盘面后面 */
+    for (let i = cfg.layers; i >= 1; i--) {
+      const rim = document.createElement('div');
+      rim.className = 'vinyl-rim';
+      rim.style.transform = 'translateZ(' + (-i * cfg.thickness / cfg.layers) + 'vmin)';
+      tilt.insertBefore(rim, face);
+    }
+
+    /* 纹路：深浅不一的同心细线，盖在反光上面，把光切成丝 */
+    (function drawGrooves() {
+      const c = $('vinylGrooves'), g = c.getContext('2d'), R = c.width / 2;
+      const ring = (r, w, style) => {
+        g.beginPath(); g.arc(R, R, r * R, 0, Math.PI * 2);
+        g.lineWidth = w; g.strokeStyle = style; g.stroke();
+      };
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const IN = 0.50, OUT = 0.965, gaps = [0.585, 0.665, 0.735, 0.815, 0.895];
+      for (let r = IN * R; r < OUT * R; r += 1) {
+        const swell = 0.10 * Math.sin(r * 0.11) + 0.08 * Math.sin(r * 0.037);
+        ring(r / R, 1.1, 'rgba(6,6,8,' + (0.34 + swell + rnd() * 0.38).toFixed(3) + ')');
+      }
+      gaps.forEach(r => { ring(r, 5, 'rgba(5,5,7,0.82)'); ring(r + 0.005, 1, 'rgba(255,255,255,0.10)'); });
+      ring(0.468, 0.066 * R, 'rgba(8,8,10,0.62)');                 // 唱片标外圈的光滑带
+      ring(0.482, 1, 'rgba(255,255,255,0.12)');
+      ring(0.982, 0.034 * R, 'rgba(8,8,10,0.45)');                 // 最外圈
+      ring(0.966, 1.2, 'rgba(255,255,255,0.12)');
+      ring(0.997, 0.006 * R, 'rgba(225,229,238,0.55)');            // 倒角上的一线亮边
+    })();
+
+    const pose = { k: 1 }, cam = { d: 0 };   /* cam.d：3D 版镜头到盘面的距离（唱片半径 = 1） */
+    let mx = 0, my = 0;
+    function render(nx, ny) {
+      if (nx !== undefined) { mx = nx; my = ny; }
+      const k = pose.k;
+      const rx = (cfg.rest.x - my * cfg.gain) * k;
+      const ry = (cfg.rest.y + mx * cfg.gain) * k;
+      tilt.style.transform = 'rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+      /* 光源固定在左上方，鼠标把它推来推去；基准偏移保证角度不会突然翻转 */
+      const a = Math.atan2(-1 + my * 0.75, -0.8 + mx * 0.75) * 180 / Math.PI;
+      wide.style.transform = 'rotate(' + a.toFixed(2) + 'deg)';
+      fine.style.transform = 'rotate(' + (a * 1.35 + 58).toFixed(2) + 'deg)';
+      glare.style.transform = 'translate(' + (-9 + mx * 15).toFixed(2) + '%,' + (-11 + my * 15).toFixed(2) + '%)';
+      shadow.style.transform = 'translate(' + (4 - mx * 3.5).toFixed(2) + '%,' + (8 - my * 2.5).toFixed(2) + '%)';
+    }
+    render(0, 0);
+    return { pose, cam, render };
+  })();
+
+  /* ── 3D 版：镜头穿过中心孔 ──
+     唱片大小和孔都不变，只有镜头往前走。距离按指数缩短，看起来就是匀速逼近；
+     最后越过盘面到 -0.08，也就是真的从孔里钻到了背面。 */
+  const DOLLY = { D0: 1.5 / 0.29, over: 0.135, rate: 4.6, dur: 0.6 };
+  const dollyDist = t => {
+    const p = Math.min(Math.max(t / DOLLY.dur, 0), 1);
+    const q = 1 - Math.cos(p * Math.PI / 2);
+    return (DOLLY.D0 + DOLLY.over) * Math.exp(-DOLLY.rate * q) - DOLLY.over;
+  };
+  /* 唱片刚好盖满整个屏幕的时刻。白天黑夜就在这一刻换，观众只会从孔里看到 */
+  function dollyCover() {
+    const W = innerWidth, H = innerHeight;
+    const d = 1.5 / (Math.hypot(W, H) / 2 / Math.min(W, H) * 1.06);
+    const q = -Math.log((d + DOLLY.over) / (DOLLY.D0 + DOLLY.over)) / DOLLY.rate;
+    return Math.acos(1 - q) * 2 / Math.PI * DOLLY.dur;
+  }
+  let navFlipAt = 0.68;   /* 导航栏从浅色换深色的进度 */
+
   let heroTl;
   function initHero() {
     if (heroTl) heroTl.kill();
     layoutCards();
 
     /* reset animated layers (matters on resize rebuild) */
-    gsap.set('#vinylWrap', { xPercent: -50, yPercent: -50, scale: 1, '--hole': '1%' });
-    gsap.set('#vinylDisc', { xPercent: -50, yPercent: -50, rotation: 0 });
+    gsap.set('#vinylWrap', { xPercent: -50, yPercent: -50, scale: 1, '--hole': '0.5%' });
+    gsap.set('#vinylDisc', { rotation: 0 });
+    gsap.set('#vinylShadow', { opacity: 1 });
+    vinyl.pose.k = 1; vinyl.render();
     gsap.set('#heroVeil', { opacity: 1 });
     gsap.set('#heroStage', { backgroundColor: '#ffffff' });
     gsap.set('.hero-corner-fade', { opacity: 1, y: 0 });
@@ -949,15 +1083,27 @@
     /* ── Phase A (0 → 0.6): the vinyl performs; the videos hold still,
        blurred at first and sharpening as the vinyl advances ── */
     heroTl.to('#vinylDisc', { rotation: 720, ease: 'none', duration: 0.6 }, 0);          // spin
-    heroTl.to('#vinylWrap', { scale: 4.2, ease: 'power1.in', duration: 0.6 }, 0);        // grow
-    heroTl.to('#heroVeil', { opacity: 0, ease: 'none', duration: 0.45 }, 0.05);          // brighten
+    const dolly = !!window.HERO_3D, cover = dolly ? dollyCover() : 0;
+    if (!dolly) heroTl.to('#vinylWrap', { scale: 4.2, ease: 'power1.in', duration: 0.6 }, 0);   // grow
+    heroTl.to(vinyl.pose, { k: 0, ease: 'power1.inOut', duration: 0.34, onUpdate: () => vinyl.render() }, 0);  // 转正
+    heroTl.to('#vinylShadow', { opacity: 0, ease: 'none', duration: 0.2 }, 0);
     heroTl.to('.hero-corner-fade', { opacity: 0, y: -20, ease: 'power1.out', duration: 0.2 }, 0.05);
-    cards.forEach(card => {
-      heroTl.to(card, { filter: 'blur(0px)', ease: 'none', duration: 0.5 }, 0.05);       // focus in
-    });
-    /* hole opens fully — the vinyl clears the screen completely */
-    heroTl.to('#vinylWrap', { '--hole': '95%', ease: 'power1.in', duration: 0.32 }, 0.3);
-    heroTl.to('#heroStage', { backgroundColor: '#0a0a0a', ease: 'none', duration: 0.15 }, 0.45);
+    if (dolly) {
+      /* 唱片盖满屏幕后，背后的世界换成黑的；孔里先透出来，穿过去就身在其中 */
+      heroTl.to('#heroVeil',  { opacity: 0, ease: 'none', duration: 0.05 }, cover);
+      heroTl.to('#heroStage', { backgroundColor: '#0a0a0a', ease: 'none', duration: 0.05 }, cover);
+      cards.forEach(card => {
+        heroTl.to(card, { filter: 'blur(0px)', ease: 'none', duration: 0.12 }, cover);
+      });
+    } else {
+      heroTl.to('#heroVeil', { opacity: 0, ease: 'none', duration: 0.45 }, 0.05);          // brighten
+      cards.forEach(card => {
+        heroTl.to(card, { filter: 'blur(0px)', ease: 'none', duration: 0.5 }, 0.05);       // focus in
+      });
+      /* hole opens fully — the vinyl clears the screen completely */
+      heroTl.to('#vinylWrap', { '--hole': '67%', ease: 'power1.in', duration: 0.32 }, 0.3);
+      heroTl.to('#heroStage', { backgroundColor: '#0a0a0a', ease: 'none', duration: 0.15 }, 0.45);
+    }
 
     /* ── Phase B (≈0.58 → end): vinyl clears, camera dollies INTO the
        corridor — pure z motion at ONE shared speed. Every card travels
@@ -1002,6 +1148,23 @@
       }, 0);
     });
 
+    /* 镜头距离 + 孔后面的纵深：视频从更远处迎面而来，和镜头的前进连成一口气 */
+    vinyl.cam.d = DOLLY.D0;
+    gsap.set('#heroCards', { scale: 1 });
+    navFlipAt = 0.68;
+    if (dolly) {
+      navFlipAt = (cover + 0.02) / heroTl.duration();
+      const FAR = 0.55, till = 0.74;
+      const step = () => {
+        const t = heroTl.time();
+        vinyl.cam.d = dollyDist(t);
+        const u = Math.min(Math.max((t - cover) / (till - cover), 0), 1);
+        const s = t < cover ? 1 : FAR + (1 - FAR) * u * u * (3 - 2 * u);
+        gsap.set('#heroCards', { scale: s });
+      };
+      heroTl.eventCallback('onUpdate', step);
+    }
+
     return heroTl;
   }
 
@@ -1027,7 +1190,7 @@
       onToggle: self => heroStageEl.classList.toggle('is-animating', self.isActive),
       onUpdate: self => {
         /* nav is light while the hero is still white, dark once the stage darkens */
-        mainNavEl.classList.toggle('on-light', self.isActive && self.progress < 0.68);
+        mainNavEl.classList.toggle('on-light', self.isActive && self.progress < navFlipAt);
         /* keep nudging while the videos are revealed, so nobody thinks
            the vinyl/cards are click targets */
         const p = self.progress;
@@ -1041,7 +1204,7 @@
     /* 按触发器的真实状态同步，不能无条件添加：
        resize 会重建触发器，此时用户可能早已滚过 Hero，
        而 refresh() 不会为"状态未变化"触发 onToggle。 */
-    mainNavEl.classList.toggle('on-light', heroST.isActive && heroST.progress < 0.68);
+    mainNavEl.classList.toggle('on-light', heroST.isActive && heroST.progress < navFlipAt);
     heroStageEl.classList.toggle('is-animating', heroST.isActive);
   }
 
@@ -1059,7 +1222,7 @@
     if (Motion.reduced) return noop;
 
     const cfg = Motion.CONFIG.hero;
-    if (!cfg.drift.amp && !cfg.mouse.gain) return noop;
+    if (!cfg.drift.amp && !cfg.mouse.gain && !cfg.vinyl.gain) return noop;
 
     /* 每张卡一组互不通约的频率，否则几秒后会同步成整体摆动 */
     const P = CARD_POS.map((p, i) => ({
@@ -1073,6 +1236,7 @@
     }));
 
     let mx = 0, my = 0, tmx = 0, tmy = 0;
+    let vx = 0, vy = 0;   /* 唱片用更慢的跟随，显得有分量 */
     if (Motion.canHover) {
       heroStageEl.addEventListener('mousemove', e => {
         tmx = (e.clientX / window.innerWidth - 0.5) * 2;
@@ -1114,6 +1278,11 @@
       my += (tmy - my) * k;
 
       const t = now / 1000;
+      const kv = Motion.lerpFactor(cfg.vinyl.lerp, dt);
+      vx += (tmx - vx) * kv;
+      vy += (tmy - vy) * kv;
+      vinyl.render(vx + Math.sin(t * 0.5)  * cfg.vinyl.idle,
+                   vy + Math.cos(t * 0.37) * cfg.vinyl.idle);
       for (let i = 0; i < cards.length; i++) {
         const q = P[i];
         /* 鼠标取负：光标向右，场景向左，读起来才像镜头在平移 */
@@ -1692,5 +1861,6 @@
   Motion.reveal();
 
 </script>
+<script type="module" src="vinyl-3d.js?v=20261227b"></script>
 </body>
 </html>

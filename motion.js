@@ -37,6 +37,14 @@ const MOTION = {
     /* 鼠标视差：整个卡片场随光标反向位移，近的卡位移大（1/f 衰减）。
        gain 是最近那张卡的最大位移像素，lerp 是跟手黏度。 */
     mouse: { gain: 26, lerp: 0.12 },
+
+    /* 3D 黑胶。rest = 没碰鼠标时的倾斜角度（度），gain = 鼠标到屏幕边缘时
+       再多转多少度，lerp 越小越"沉"，idle = 静止时自己晃动的幅度（0 关闭），
+       thickness = 盘边厚度（vmin），layers = 用几层叠出厚度。 */
+    vinyl: {
+      rest: { x: 26, y: -24 }, gain: 16, lerp: 0.065, idle: 0.12,
+      thickness: 1.0, layers: 8,
+    },
   },
 
   /* ── 入场动画 ── */
