@@ -698,14 +698,17 @@
     .contact-row {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       padding: 18px 0; border-bottom: 1px solid var(--border);
-      text-decoration: none; transition: opacity 0.25s var(--ease-in-out);
+      text-decoration: none;
     }
     .contact-row:first-child { border-top: 1px solid var(--border); }
-    /* 只有真能点的行才有 hover 反馈——微信号没有可跳转的地址 */
-    @media (hover: hover) and (pointer: fine) { a.contact-row:hover { opacity: 0.6; } }
+    /* 和菜单一样：鼠标放上去，右边的内容变强调色，粉黄交替 */
+    @media (hover: hover) and (pointer: fine) {
+      .contact-row:hover .contact-value { color: var(--pink); }
+      .contact-row:nth-child(even):hover .contact-value { color: var(--butter); }
+    }
     /* 整行通栏后让标签吃掉富余空间，值和箭头靠右成列 */
     .contact-platform { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); flex: 1; }
-    .contact-value { font-size: 14px; color: var(--ink); }
+    .contact-value { font-size: 14px; color: var(--ink); transition: color 0.2s var(--ease-in-out); }
 
     footer {
       background: var(--bg); border-top: 1px solid var(--border);
