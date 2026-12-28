@@ -236,7 +236,10 @@ async function boot() {
   /* ── 鼠标 ──
      移动           = 倾斜
      按住纹路滑动   = 搓碟：唱片粘着光标转，松手带惯性，最后停在字是正的位置
-     按住边缘或唱片标拖动 = 翻面，左右、上下都行，停在正面或背面 */
+     按住边缘或唱片标拖动 = 翻面，左右、上下都行，停在正面或背面
+     ── 手指 ──
+     横着滑才算玩唱片（上下滑要留给翻页，由 index.html 的首屏自动播放判断）：
+     在圆心上方或下方的纹路横滑 = 搓碟；在左右两侧或唱片标上横滑 = 翻面 */
   const reduced = Motion.reduced;
   const clamp = (v, m) => Math.max(-m, Math.min(m, v));
   let tx = 0, ty = 0, mx = 0, my = 0;
@@ -267,23 +270,59 @@ async function boot() {
   const zone = h => !h || h.r > EDGE_OUT ? '' : h.r > LABEL && h.r < EDGE_IN ? 'spin' : 'flip';
   const canDrag = () => on && vinyl.pose.k > .97;
 
+  /* p 是鼠标事件或一根手指（都有 clientX / clientY），t 是时间戳 */
+  function grab(z, h, p, t) {
+    mode = z;
+    fx.v = fy.v = spinV = 0;
+    if (z === 'spin') spinTo = spin;
+    px = p.clientX; py = p.clientY; lastA = h.a; lastT = t;
+  }
+  function drag(p, t, sideways) {
+    if (mode === 'spin') {
+      const h = hit(p);
+      if (!h || h.r < .12) return;                          // 太靠近圆心，角度会乱跳
+      const da = ((h.a - lastA + 540) % 360 + 360) % 360 - 180;
+      const dt = Math.max(t - lastT, 1);
+      spin += da; spinTo = spin;
+      spinV = spinV * .6 + (da / dt) * .4;
+      lastA = h.a; lastT = t;
+    } else if (mode === 'flip') {
+      const push = (f, d) => { f.a += d; f.v = f.v * .5 + d * .5; };
+      push(fy, (p.clientX - px) / vmin * 300 * (odd(fx.home) ? -1 : 1));   // 上下翻过之后，左右要反过来才跟手
+      if (!sideways) push(fx, (p.clientY - py) / vmin * 300);
+      px = p.clientX; py = p.clientY;
+    }
+  }
+  function drop(t) {
+    if (mode === 'flip') {
+      for (const f of [fx, fy]) {
+        f.v = clamp(f.v, 22);                               // 猛甩也最多多翻一圈左右
+        f.home = Math.round((f.a + f.v * 9) / 180) * 180;   // 按甩出的力度决定翻到哪一面
+      }
+      spinTo = upright(spinTo);
+    } else if (mode === 'spin') {
+      if (t - lastT > 80) spinV = 0;                        // 停住再松手，就不甩
+      spinTo = upright(spin + clamp(spinV, 2.4) * CFG.coast);
+    }
+    mode = ''; stage.style.cursor = '';
+  }
+
+  if (!reduced) vinyl.touch = {
+    on: p => canDrag() && !mode && !!zone(hit(p)),          // 手指是不是落在唱片上
+    start(p, t) {
+      const h = hit(p);
+      if (h) grab(h.r > LABEL && !h.side ? 'spin' : 'flip', h, p, t);
+    },
+    move: (p, t) => drag(p, t, true),
+    end: drop,
+  };
+
   if (Motion.canHover && !reduced) {
     stage.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
       tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2;
-      if (mode === 'spin') {
-        const h = hit(e);
-        if (!h || h.r < .12) return;                        // 太靠近圆心，角度会乱跳
-        const da = ((h.a - lastA + 540) % 360 + 360) % 360 - 180;
-        const dt = Math.max(e.timeStamp - lastT, 1);
-        spin += da; spinTo = spin;
-        spinV = spinV * .6 + (da / dt) * .4;
-        lastA = h.a; lastT = e.timeStamp;
-      } else if (mode === 'flip') {
-        const push = (f, d) => { f.a += d; f.v = f.v * .5 + d * .5; };
-        push(fy, (e.clientX - px) / vmin * 300 * (odd(fx.home) ? -1 : 1));   // 上下翻过之后，左右要反过来才跟手
-        push(fx, (e.clientY - py) / vmin * 300);
-        px = e.clientX; py = e.clientY;
-      } else {
+      if (mode) drag(e, e.timeStamp);
+      else {
         const h = canDrag() && hit(e);
         const z = zone(h);
         stage.style.cursor = !z ? '' : z === 'flip' && h.r > LABEL ? (h.side ? 'ew-resize' : 'ns-resize') : 'grab';
@@ -294,27 +333,12 @@ async function boot() {
       if (e.button || e.pointerType !== 'mouse' || !canDrag()) return;
       const h = hit(e), z = zone(h);
       if (!z) return;
-      mode = z;
-      fx.v = fy.v = spinV = 0;
-      if (mode === 'spin') spinTo = spin;
-      px = e.clientX; py = e.clientY; lastA = h.a; lastT = e.timeStamp;
+      grab(z, h, e, e.timeStamp);
       stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; e.preventDefault();
     });
-    const drop = e => {
-      if (mode === 'flip') {
-        for (const f of [fx, fy]) {
-          f.v = clamp(f.v, 22);                             // 猛甩也最多多翻一圈左右
-          f.home = Math.round((f.a + f.v * 9) / 180) * 180; // 按甩出的力度决定翻到哪一面
-        }
-        spinTo = upright(spinTo);
-      } else if (mode === 'spin') {
-        if (e.timeStamp - lastT > 80) spinV = 0;            // 停住再松手，就不甩
-        spinTo = upright(spin + clamp(spinV, 2.4) * CFG.coast);
-      }
-      mode = ''; stage.style.cursor = '';
-    };
-    stage.addEventListener('pointerup', drop);
-    stage.addEventListener('pointercancel', drop);
+    const up = e => { if (e.pointerType !== 'touch') drop(e.timeStamp); };
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
   }
 
   const L0 = [[-.75, .95, .95], [.95, -.75, .8], [.55, .95, .35]];

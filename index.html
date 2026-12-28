@@ -1357,9 +1357,29 @@
       if (intent(e.deltaY)) swallow(e);
     }, { capture: true, passive: false });
 
-    window.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; cooling = false; }, { capture: true, passive: true });
+    /* 手指落在唱片上：横滑归唱片，上下滑归翻页。
+       disc: '' 与唱片无关 | 'wait' 还没看出方向 | 'drag' 正在转唱片 */
+    let disc = '', touchX = 0;
+    const endDisc = e => { if (disc === 'drag') vinyl.touch.end(e.timeStamp); disc = ''; };
+    window.addEventListener('touchstart', e => {
+      endDisc(e);                                     // 多放下一根手指（缩放）也算松手
+      const t = e.touches[0];
+      touchX = t.clientX; touchY = t.clientY; cooling = false;
+      if (e.touches.length === 1 && !playing && scrollY <= EDGE && vinyl.touch
+          && heroStageEl.contains(e.target) && vinyl.touch.on(t)) disc = 'wait';
+    }, { capture: true, passive: true });
+    window.addEventListener('touchend', endDisc, { capture: true, passive: true });
+    window.addEventListener('touchcancel', endDisc, { capture: true, passive: true });
     window.addEventListener('touchmove', e => {
       if (e.touches.length > 1) return;
+      if (disc) {
+        const t = e.touches[0], dx = Math.abs(t.clientX - touchX), dy = Math.abs(t.clientY - touchY);
+        if (disc === 'wait' && Math.max(dx, dy) >= 6) {
+          disc = dx > dy ? 'drag' : '';
+          if (disc) vinyl.touch.start(t, e.timeStamp);
+        } else if (disc === 'drag') vinyl.touch.move(t, e.timeStamp);
+        if (disc) { swallow(e); return; }
+      }
       const d = touchY - e.touches[0].clientY;
       byHand = true;
       if (playing || cooling) { swallow(e); return; } // 播完手指还没抬，也不接着滚
@@ -2039,6 +2059,6 @@
   Motion.reveal();
 
 </script>
-<script type="module" src="vinyl-3d.js?v=20261228"></script>
+<script type="module" src="vinyl-3d.js?v=20261228b"></script>
 </body>
 </html>
