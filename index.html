@@ -350,10 +350,15 @@
     .hero-stage.is-animating .vinyl-sheen,
     .hero-stage.is-animating .vinyl-glare { will-change: transform; }
 
+    /* 手机和 iPad 的 100vh 把浏览器工具栏挡住的那截也算进去了，贴底的字会被盖住。
+       --bar 就是那截的高度，底部的字都往上让这么多；电脑上是 0 */
+    .hero-stage { --bar: 0px; }
+    @supports (height: 100svh) { .hero-stage { --bar: calc(100vh - 100svh); } }
+
     /* Corner texts (fade out early in the scroll) */
     .hero-corner-title {
       position: absolute;
-      left: 48px; bottom: 44px;
+      left: 48px; bottom: calc(44px + var(--bar));
       font-size: clamp(22px, 2.6vw, 38px);
       font-weight: 400;
       color: #0a0a0a;
@@ -370,7 +375,7 @@
        Sits in its own lane so it never collides with the headline. */
     .hero-corner-scroll {
       position: absolute;
-      left: 50%; bottom: 34px;
+      left: 50%; bottom: calc(34px + var(--bar));
       transform: translateX(-50%);
       z-index: 4;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -753,10 +758,10 @@
       /* headline gets its own row above the centered scroll cue */
       .hero-corner-title {
         left: 20px; right: 20px;
-        bottom: 116px;
+        bottom: calc(116px + var(--bar));
         font-size: clamp(26px, 7.4vw, 40px);
       }
-      .hero-corner-scroll { bottom: 40px; }
+      .hero-corner-scroll { bottom: calc(40px + var(--bar)); }
       .work-header { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 20px 32px; }
       .work-title { font-size: 32px; }
       .contact-row { flex-wrap: wrap; gap: 4px 12px; }
@@ -1097,7 +1102,7 @@
       shadow.style.transform = 'translate(' + (4 - mx * 3.5).toFixed(2) + '%,' + (8 - my * 2.5).toFixed(2) + '%)';
     }
     render(0, 0);
-    return { pose, cam, render };
+    return { pose, cam, render, lift: 0 };   /* lift：唱片从屏幕中心往上抬多少像素 */
   })();
 
   /* ── 3D 版：镜头穿过中心孔 ──
@@ -1118,6 +1123,16 @@
   }
   let navFlipAt = 0.68;   /* 导航栏从浅色换深色的进度 */
 
+  /* 唱片摆在看得见的那块空间正中：
+     窄屏标题自成一行，取导航栏和标题之间；宽屏只扣掉被工具栏挡住的一截（电脑上是 0）。
+     用 offsetTop 量，不受滚动动画的位移影响 */
+  function vinylLift() {
+    const H = document.getElementById('heroStage').offsetHeight;
+    const title = document.querySelector('.hero-corner-title');
+    if (innerWidth > 900) return Math.max(0, (H - innerHeight) / 2);
+    return Math.max(0, H / 2 - (document.getElementById('mainNav').offsetHeight + title.offsetTop) / 2);
+  }
+
   let heroTl;
   const NEXT_AT = 0.88;   /* 大字介绍开始露出来的时刻（第一张视频正飞过镜头） */
 
@@ -1126,7 +1141,8 @@
     layoutCards();
 
     /* reset animated layers (matters on resize rebuild) */
-    gsap.set('#vinylWrap', { xPercent: -50, yPercent: -50, scale: 1, '--hole': '0.5%' });
+    vinyl.lift = vinylLift();
+    gsap.set('#vinylWrap', { xPercent: -50, yPercent: -50, y: -vinyl.lift, scale: 1, '--hole': '0.5%' });
     gsap.set('#vinylDisc', { rotation: 0 });
     gsap.set('#vinylShadow', { opacity: 1 });
     vinyl.pose.k = 1; vinyl.render();
@@ -1143,6 +1159,7 @@
     const dolly = !!window.HERO_3D, cover = dolly ? dollyCover() : 0;
     if (!dolly) heroTl.to('#vinylWrap', { scale: 4.2, ease: 'power1.in', duration: 0.6 }, 0);   // grow
     heroTl.to(vinyl.pose, { k: 0, ease: 'power1.inOut', duration: 0.34, onUpdate: () => vinyl.render() }, 0);  // 转正
+    heroTl.to('#vinylWrap', { y: 0, ease: 'power1.inOut', duration: 0.34 }, 0);   // 回到屏幕中心，镜头才对得准孔（3D 版跟着 pose.k 走，节奏一样）
     heroTl.to('#vinylShadow', { opacity: 0, ease: 'none', duration: 0.2 }, 0);
     heroTl.to('.hero-corner-fade', { opacity: 0, y: -20, ease: 'power1.out', duration: 0.2 }, 0.05);
     if (dolly) {
@@ -2022,6 +2039,6 @@
   Motion.reveal();
 
 </script>
-<script type="module" src="vinyl-3d.js?v=20261227g"></script>
+<script type="module" src="vinyl-3d.js?v=20261228"></script>
 </body>
 </html>

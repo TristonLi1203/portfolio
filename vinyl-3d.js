@@ -221,14 +221,14 @@ async function boot() {
   /* 1 个单位 = 唱片半径 = 29vmin，相机距离与 CSS 版的 perspective 一致 */
   const DIST = 1.5 / .29;
   camera.position.z = DIST;
-  let W = 0, H = 0, vmin = 0;
+  let W = 0, H = 0, vmin = 0, lift = 0;
   function resize() {
     W = stage.clientWidth; H = stage.clientHeight; vmin = Math.min(W, H);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.fov = 2 * Math.atan(H / vmin / 2 / 1.5) / RAD;
-    camera.updateProjectionMatrix();
+    camera.setViewOffset(W, H, 0, lift, W, H);              // 平移画面，不改变透视；会顺带更新投影
   }
   resize();
   new ResizeObserver(resize).observe(stage);
@@ -255,7 +255,7 @@ async function boot() {
     ndc.set((e.clientX - b.left) / W * 2 - 1, 1 - (e.clientY - b.top) / H * 2);
     ray.setFromCamera(ndc, camera);
     tilt.updateMatrixWorld();
-    const sx = e.clientX - b.left - W / 2, sy = e.clientY - b.top - H / 2;
+    const sx = e.clientX - b.left - W / 2, sy = e.clientY - b.top - H / 2 + lift;
     const side = Math.abs(sx) > Math.abs(sy);               // 在左右两侧还是上下两侧
     const r = ray.ray.applyMatrix4(inv.copy(turn.matrixWorld).invert());
     if (Math.abs(r.direction.z) < .05)                      // 几乎侧对镜头：当作抓住边缘
@@ -334,6 +334,8 @@ async function boot() {
     }
     const ix = reduced ? 0 : Math.cos(t * .37) * CFG.idle, iy = reduced ? 0 : Math.sin(t * .5) * CFG.idle;
     const hold = mode ? .35 : 1;                        // 拖的时候别和鼠标倾斜打架
+    const up = vinyl.lift * k;                          // 静止时抬高，往里走时回到屏幕中心
+    if (up !== lift) { lift = up; camera.setViewOffset(W, H, 0, lift, W, H); }
     tilt.rotation.x = -(CFG.rest.x - (my * hold + ix) * CFG.gain) * k * RAD;   // CSS 的 y 轴朝下，符号相反
     tilt.rotation.y = ((CFG.rest.y + (mx * hold + iy) * CFG.gain) * k) * RAD;
     turn.rotation.set(fx.a * RAD, fy.a * RAD, 0);
