@@ -1506,7 +1506,7 @@
      badge / title  [简体, 英文]
      poster 封面。没有就退回 color 色块
      clip   可选，鼠标悬停时播放的无声小片段（3–6 秒）
-     auto   可选，写 true 就不用悬停、滚到就自己播，提示别人封面会动。只给一条加
+     auto   可选，写 true 就不用悬停、滚到就自己播，提示别人封面会动。只给一两条加，最好隔开放
      focus  可选，封面的对焦点，如 '50% 20%'（裁切时优先保住这里） */
   const WORKS = [
     { shape: 'wide', badge: ['时尚', 'Fashion'],
@@ -1532,11 +1532,22 @@
       clip:   'covers/staccato-heels.mp4',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE24%E6%98%A5%E5%AD%A3%20%E7%BB%8F%E5%85%B8%E9%AB%98%E8%B7%9F%E9%9E%8B%E7%B3%BB%E5%88%97.mp4' },
 
+    { shape: 'wide', ratio: 4 / 3, badge: ['时尚', 'Fashion'],
+      title: ['Levi\'s 羊年限定新春系列', 'Levi\'s Year of the Goat Limited Collection'],
+      poster: 'covers/levis-cny.jpg',
+      clip:   'covers/levis-cny.mp4', auto: true,
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/LEVI%27S%20CNY%20GC-%E5%A4%A7%E6%A1%A3.mp4' },
+
     { shape: 'wide', ratio: 4 / 3, badge: ['运动', 'Sport'],
       title: ['特步 × 中国霹雳舞国家队', 'XTEP × China Breaking National Team'],
       poster: 'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/cover/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F%EF%BC%88Dir%EF%BC%89%204%3A3-0001.png',
       clip:   'covers/xtep-breaking.mp4',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E7%89%B9%E6%AD%A5x%E4%B8%AD%E5%9B%BD%E9%9C%B9%E9%9B%B3%E8%88%9E%E5%9B%BD%E5%AE%B6%E9%98%9F.mp4' },
+
+    { shape: 'wide', badge: ['童装', 'Kidswear'],
+      title: ['FILA KIDS 猫冬羽绒', 'FILA KIDS Winter Down'],
+      poster: 'covers/fila-kids.jpg',
+      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/FILA%20KIDS%20%E7%8C%AB%E5%86%AC%E7%BE%BD%E7%BB%92%2016%E6%AF%949.mp4' },
 
     { shape: 'wide', ratio: 4 / 3, badge: ['户外运动', 'Outdoor'],
       title: ['写生 硬壳冲锋衣', 'Xiesheng Hard-Shell Jacket'],
@@ -1549,21 +1560,10 @@
       poster: 'covers/staccato-maryjane.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE24%E7%A7%8B-%E7%8E%9B%E4%B8%BD%E7%8F%8D%E7%B3%BB%E5%88%97.mp4' },
 
-    { shape: 'wide', ratio: 4 / 3, badge: ['时尚', 'Fashion'],
-      title: ['Levis羊年限定新春系列', 'Levi\'s Year of the Goat Limited Collection'],
-      poster: 'covers/levis-cny.jpg',
-      clip:   'covers/levis-cny.mp4',
-      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/LEVI%27S%20CNY%20GC-%E5%A4%A7%E6%A1%A3.mp4' },
-
     { shape: 'tall', badge: ['时尚', 'Fashion'],
       title: ['思加图 品质乐福鞋', 'STACCATO Loafers'],
       poster: 'covers/staccato-loafer.jpg',
       video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/%E6%80%9D%E5%8A%A0%E5%9B%BE%20%E5%93%81%E8%B4%A8%E4%B9%90%E7%A6%8F%20dir.mp4' },
-
-    { shape: 'wide', badge: ['童装', 'Kidswear'],
-      title: ['FILA KIDS 猫冬羽绒', 'FILA KIDS Winter Down'],
-      poster: 'covers/fila-kids.jpg',
-      video:  'https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/%E4%BD%9C%E5%93%81/FILA%20KIDS%20%E7%8C%AB%E5%86%AC%E7%BE%BD%E7%BB%92%2016%E6%AF%949.mp4' },
   ];
 
   function workCardHTML(w, idx) {
@@ -1608,7 +1608,7 @@
         v.addEventListener('playing', () => {
           if (!wanted) return;
           card.classList.add('is-playing');
-          if (!auto) autoClip.yieldTo(card);             /* 这条真的动起来了，自动播的那条才让位 */
+          if (!auto) autoClip.yieldTo(card);             /* 这条真的动起来了，自动播的才让位 */
         });
         card.querySelector('.work-overlay').before(v);
       }
@@ -1632,22 +1632,23 @@
     card.addEventListener('click', leave);               /* 打开完整视频时别在背后继续放 */
   }
 
-  /* ── 自动播的那一条（WORKS 里 auto: true）──
+  /* ── 自动播的封面（WORKS 里 auto: true，可以不止一条）──
      在画面里就播；别的封面动起来时退回静态，鼠标移开后再接着播。
      滚出画面、打开完整视频时停下，不白费流量。 */
   const autoClip = (() => {
-    let play = null, stop = null, inView = false, other = null, timer = 0;
+    const cards = [];                    /* 每条各记各的：{ play, stop, inView } */
+    let other = null, timer = 0;
     function sync() {
-      if (!play) return;
       clearTimeout(timer);
       const open = document.getElementById('lightbox').classList.contains('open');
-      if (inView && !other && !open) play(); else stop();
+      cards.forEach(c => { if (c.inView && !other && !open) c.play(); else c.stop(); });
     }
     return {
       sync,
-      init(card, p, s) {
-        play = p; stop = s;
-        new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(card);
+      init(card, play, stop) {
+        const c = { play, stop, inView: false };
+        cards.push(c);
+        new IntersectionObserver(([e]) => { c.inView = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(card);
       },
       yieldTo(card) { other = card; sync(); },
       /* 等一下再恢复：鼠标从一张移到另一张时，中间不会闪一下 */
