@@ -974,10 +974,10 @@
   <video id="lightboxVideo" controls playsinline></video>
 </div>
 
-<!-- Libraries -->
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<!-- Libraries：放在自己站里，不依赖 cdn.jsdelivr.net。文件是 npm 官方原版，升级时换文件并改 ?v= -->
+<script src="vendor/lenis.min.js?v=1.1.14"></script>
+<script src="vendor/gsap.min.js?v=3.12.5"></script>
+<script src="vendor/ScrollTrigger.min.js?v=3.12.5"></script>
 
 <!-- 动效系统：平滑滚动、入场动画、帧率无关 lerp。
      调参集中在 motion.js 顶部的 MOTION 对象里 -->
