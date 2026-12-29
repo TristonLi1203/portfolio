@@ -727,39 +727,67 @@
     .about-statement .w { display: inline; color: inherit; }
 
     /* ── CONTACT ── */
-    .contact-section { background: var(--bg); padding: 80px 48px; }
-    /* 标题在上、联系方式在下（原先是左右分栏） */
-    .contact-top {
-      display: flex; flex-direction: column; align-items: stretch;
-      gap: 56px;
-      margin-bottom: 64px; padding-bottom: 32px; border-bottom: 1px solid var(--border);
+    /* 左边标题 + 一句话，右边两列信息。电脑上连页脚正好占满一屏，从菜单跳过来画面是完整的 */
+    .contact-section {
+      background: var(--bg); padding: clamp(112px, 16vh, 168px) 48px 56px;
+      min-height: calc(100vh - 85px);          /* 85 = 页脚高度 */
+      --label: #6e6e6e;
     }
-    .contact-eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 20px; }
+    .contact-layout {
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(40px, 6vw, 96px); align-items: start;
+    }
+    .contact-eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label); margin-bottom: 12px; }
     /* 和 About 一样逐词变色；这里是白底，所以从浅灰变到黑 */
-    .contact-headline { --lit: #0a0a0a; font-size: clamp(40px,5vw,72px); color: #d9d9d9; font-weight: 400; line-height: 1.05; }
+    .contact-headline { --lit: #0a0a0a; font-size: clamp(36px, 4.6vw, 64px); color: #d9d9d9; font-weight: 400; line-height: 1.03; letter-spacing: -0.025em; margin-bottom: 20px; }
     .contact-headline em { font-style: normal; }
     .contact-headline .pink { --lit: var(--pink); }
-    .contact-links { display: flex; flex-direction: column; }
-    .contact-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 18px 0; border-bottom: 1px solid var(--border);
-      text-decoration: none;
+    .contact-note { max-width: 34ch; font-size: 15px; line-height: 1.65; color: var(--ink-mid); }
+    .contact-cols {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 48px; padding-top: 26px; align-items: start;
     }
-    .contact-row:first-child { border-top: 1px solid var(--border); }
-    /* 和菜单一样：鼠标放上去，右边的内容变强调色，粉黄交替 */
+    .contact-col { display: grid; gap: 24px; }
+    .contact-platform { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
+    .contact-link {
+      appearance: none; border: 0; background: none; padding: 0; font: inherit; text-align: left;
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--ink); text-decoration: none; cursor: pointer;
+    }
+    .contact-value { font-size: 16px; color: var(--ink); overflow-wrap: anywhere; }
+    .contact-link .contact-value {
+      background: linear-gradient(var(--butter), var(--butter)) 0 100% / 0 42% no-repeat;
+      transition: background-size 0.35s var(--ease-out-expo);
+    }
+    .contact-arrow { flex: none; width: 10px; height: 10px; transition: transform 0.2s var(--ease-out); }
+    .copy-tag {
+      font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.6;
+      padding: 1px 6px; border-radius: 3px; background: #ececec; color: #222;
+      transition: opacity 0.2s var(--ease-in-out), background-color 0.2s var(--ease-in-out);
+    }
+    .copy-tag .done, .is-copied .copy-tag .todo { display: none; }
+    .is-copied .copy-tag .done { display: inline; }
+    .is-copied .copy-tag { background: var(--pink); color: #0a0a0a; }
+    .contact-link:focus-visible, .back-top:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 4px; }
+    /* 有鼠标：悬停时才出现"复制"，文字下半截刷上奶油黄。触屏没有悬停，"复制"一直显示 */
     @media (hover: hover) and (pointer: fine) {
-      .contact-row:hover .contact-value { color: var(--pink); }
-      .contact-row:nth-child(even):hover .contact-value { color: var(--butter); }
+      .contact-link:not(:hover, :focus-visible, .is-copied) .copy-tag { opacity: 0; }
+      .contact-link:hover .contact-value { background-size: 100% 42%; }
+      .contact-link:hover .contact-arrow { transform: translate(2px, -2px); }
+      .back-top:hover { background: var(--butter); border-color: var(--butter); transform: translateY(-2px); }
     }
-    /* 整行通栏后让标签吃掉富余空间，值和箭头靠右成列 */
-    .contact-platform { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-light); flex: 1; }
-    .contact-value { font-size: 14px; color: var(--ink); transition: color 0.2s var(--ease-in-out); }
 
     footer {
       background: var(--bg); border-top: 1px solid var(--border);
-      padding: 20px 48px; display: flex; justify-content: space-between;
+      padding: 20px 48px; display: flex; justify-content: space-between; align-items: center;
     }
-    footer span { font-size: 11px; color: var(--ink-light); letter-spacing: 0.04em; }
+    footer > span { font-size: 11px; color: #6e6e6e; letter-spacing: 0.06em; }
+    .back-top {
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(10,10,10,0.2);
+      display: inline-flex; align-items: center; justify-content: center; color: #0a0a0a;
+      transition: transform 0.2s var(--ease-out), background-color 0.2s, border-color 0.2s;
+    }
+    .back-top svg { width: 12px; height: 14px; }
 
     /* ── LANG ── */
     [data-lang] { display: none; }
@@ -779,7 +807,7 @@
       vertical-align: -0.12em; overflow: visible; fill: currentColor;
     }
     .zh-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .lang-zh-hans .contact-headline { line-height: 1.16; }
+    .lang-zh-hans .contact-headline { line-height: 1.16; letter-spacing: 0; }
 
     /* ── RESPONSIVE ── */
     @media (max-width: 900px) {
@@ -792,8 +820,8 @@
       .work-section { padding-top: 88px; }
       .about-section { grid-template-columns: 1fr; gap: 28px; padding: 64px 20px 0; }
       .about-label { padding-top: 0; }
-      .contact-section { padding: 48px 20px; }
-      .contact-top { gap: 40px; }   /* 方向已是纵向，窄屏只收紧间距 */
+      .contact-section { padding: 96px 20px 48px; min-height: 0; }
+      .contact-layout { grid-template-columns: 1fr; gap: 16px; }
       footer { padding: 20px; }
       /* headline gets its own row above the centered scroll cue */
       .hero-corner-title {
@@ -804,9 +832,6 @@
       .hero-corner-scroll { bottom: calc(40px + var(--bar)); }
       .work-header { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 20px 32px; }
       .work-title { font-size: 32px; }
-      .contact-row { flex-wrap: wrap; gap: 4px 12px; }
-      .contact-platform { width: auto; }
-      footer { flex-direction: column; gap: 6px; }
     }
 
     /* 手机上一行放三张太小，改成一张一行，竖横交替的节奏还在 */
@@ -819,7 +844,9 @@
       .brands-section { padding: 40px 16px; }
       .work-header { margin: 0 16px 28px; }
       .about-section { padding: 64px 16px 0; }
-      .contact-section { padding: 40px 16px; }
+      .contact-section { padding: 92px 16px 40px; }
+      footer { padding: 20px 16px; }
+      .contact-cols { grid-template-columns: 1fr; }
       .contact-headline { font-size: clamp(30px, 8.6vw, 44px); }
     }
   </style>
@@ -987,7 +1014,7 @@
 
 <!-- CONTACT -->
 <section class="contact-section" id="contact">
-  <div class="contact-top">
+  <div class="contact-layout">
     <div>
       <p class="contact-eyebrow" data-reveal>
         <span data-lang="zh-hans">联系我</span>
@@ -997,28 +1024,52 @@
         <span data-lang="zh-hans">有项目？<br><em class="pink">聊一聊</em></span>
         <span data-lang="en">Got a project?<br><em class="pink">Let's talk</em></span>
       </h2>
+      <p class="contact-note" data-reveal>
+        <span data-lang="zh-hans">承接时尚影像、商业广告与品牌内容。</span>
+        <span data-lang="en">Available for fashion films, commercials and branded content.</span>
+      </p>
     </div>
-    <div class="contact-links">
-      <!-- 微信号没有可跳转的地址，所以这行不是链接，也不带箭头 -->
-      <div class="contact-row" data-reveal>
-        <span class="contact-platform"><span data-lang="zh-hans">微信</span><span data-lang="en">WeChat</span></span>
-        <span class="contact-value">triston2018</span>
+    <div class="contact-cols">
+      <div class="contact-col">
+        <div data-reveal>
+          <span class="contact-platform"><span data-lang="zh-hans">服务</span><span data-lang="en">Services</span></span>
+          <span class="contact-value"><span data-lang="zh-hans">剪辑 · 声音设计 · 调色</span><span data-lang="en">Editing · Sound Design · Color Grading</span></span>
+        </div>
+        <div data-reveal>
+          <span class="contact-platform"><span data-lang="zh-hans">邮箱</span><span data-lang="en">Email</span></span>
+          <a class="contact-link" href="mailto:tientienli@outlook.com" data-press="dim">
+            <span class="contact-value">tientienli@outlook.com</span>
+            <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
+          </a>
+        </div>
+        <div data-reveal>
+          <span class="contact-platform"><span data-lang="zh-hans">微信</span><span data-lang="en">WeChat</span></span>
+          <!-- 微信号没有可跳转的地址，点一下复制 -->
+          <button type="button" class="contact-link" data-copy="triston2018" data-press="dim">
+            <span class="contact-value">triston2018</span>
+            <span class="copy-tag" aria-live="polite"><span class="todo"><span data-lang="zh-hans">复制</span><span data-lang="en">Copy</span></span><span class="done"><span data-lang="zh-hans">已复制</span><span data-lang="en">Copied</span></span></span>
+          </button>
+        </div>
       </div>
-      <a href="mailto:tientienli@outlook.com" class="contact-row" data-reveal data-press="dim">
-        <span class="contact-platform"><span data-lang="zh-hans">邮箱</span><span data-lang="en">Email</span></span>
-        <span class="contact-value">tientienli@outlook.com</span>
-      </a>
-      <a href="https://www.xiaohongshu.com/user/profile/5fa14dbe0000000001008c3b"
-         class="contact-row" target="_blank" rel="noopener noreferrer" data-reveal data-press="dim">
-        <span class="contact-platform"><span data-lang="zh-hans">小红书</span><span data-lang="en">Rednote</span></span>
-        <span class="contact-value">Triston</span>
-      </a>
+      <div class="contact-col">
+        <div data-reveal>
+          <span class="contact-platform"><span data-lang="zh-hans">小红书</span><span data-lang="en">Rednote</span></span>
+          <a class="contact-link" href="https://www.xiaohongshu.com/user/profile/5fa14dbe0000000001008c3b"
+             target="_blank" rel="noopener noreferrer" data-press="dim">
+            <span class="contact-value">Triston</span>
+            <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
+          </a>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<footer data-reveal>
+<footer>
   <span>© 2026 Triston Li · 李天天</span>
+  <a class="back-top" href="#" aria-label="Back to top">
+    <svg viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13V1.5M1.5 6L6 1.5 10.5 6"/></svg>
+  </a>
 </footer>
 
 <!-- LIGHTBOX -->
@@ -2008,6 +2059,30 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeLightbox();
+  });
+
+  /* ── 点一下复制（微信号）── */
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    let timer;
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy;
+      let ok = true;
+      try { await navigator.clipboard.writeText(text); }
+      catch (e) {                                        /* 部分 App 内置浏览器不给用新接口，退回老办法 */
+        const area = document.createElement('textarea');
+        area.value = text; area.readOnly = true;
+        area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        document.body.appendChild(area);
+        area.select(); area.setSelectionRange(0, text.length);
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        area.remove();
+        btn.focus({ preventScroll: true });
+      }
+      if (!ok) return;                                   /* 没复制成就不说"已复制" */
+      btn.classList.add('is-copied');
+      clearTimeout(timer);
+      timer = setTimeout(() => btn.classList.remove('is-copied'), 1600);
+    });
   });
 
   /* ── HAMBURGER ── */
