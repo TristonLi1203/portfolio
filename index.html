@@ -9,6 +9,26 @@
   <!-- 动效系统：缓动变量 + 入场动画。必须同步放在 head，
        因为入场元素初始是 opacity:0，这个文件晚到一帧就会闪一下 -->
   <link rel="stylesheet" href="motion.css?v=20261227">
+  <!-- 切换语言后要回到原来的位置：跳到位之前先不显示页面，只铺原来的底色，
+       否则会先闪一下首页。保存和跳转在页面底部的 LANG 部分 -->
+  <script>
+    (function () {
+      var jump = null, root = document.documentElement;
+      try {
+        jump = JSON.parse(sessionStorage.getItem('langJump'));
+        sessionStorage.removeItem('langJump');
+      } catch (e) {}
+      if (!jump || Date.now() - jump.at > 15000) return;
+      window.LANG_JUMP = jump;
+      root.style.backgroundColor = jump.bg;
+      root.classList.add('lang-jump');
+      window.endLangJump = function () {
+        root.classList.remove('lang-jump');
+        root.style.backgroundColor = '';
+      };
+      setTimeout(window.endLangJump, 3000);   /* 万一脚本出错，页面也不会一直空着 */
+    })();
+  </script>
   <style>
     /* ── Nohemi: latin only, so CJK falls through to the system font ── */
     @font-face {
@@ -60,6 +80,8 @@
     }
 
     html { overflow-x: hidden; }
+    .lang-jump body { visibility: hidden; }
+    .lang-jump *, .lang-jump *::before, .lang-jump *::after { transition: none !important; }
 
     body {
       background: var(--bg);
@@ -1919,6 +1941,38 @@
     if (!e.target.closest('#hamburgerBtn') && !e.target.closest('#hamburgerMenu')) closeMenu();
   });
 
+  /* ── 切换语言时留在原来的位置 ──
+     切语言是重新打开网页，新页面默认从头开始。离开前记下位置，打开后跳回去。
+     中英文段落高度不同，所以记的是"离所在区块顶部多远"，不是整页的滚动距离。 */
+  function saveLangJump() {
+    if (scrollY < 4) return;                             /* 本来就在开头 */
+    const top = el => el.getBoundingClientRect().top;
+    const sec = ['contact', 'brands', 'work'].map(id => document.getElementById(id))
+      .find(el => top(el) < innerHeight / 2);
+    const bg = getComputedStyle(heroST.isActive ? heroStageEl : document.body).backgroundColor;
+    try {
+      sessionStorage.setItem('langJump', JSON.stringify({
+        id: sec ? sec.id : '', y: sec ? -top(sec) : scrollY, bg, at: Date.now(),
+      }));
+    } catch (e) {}                                       /* 存不了就照旧从头开始 */
+  }
+  function restoreLangJump() {
+    const jump = window.LANG_JUMP;
+    if (!jump) return;
+    ScrollTrigger.refresh();                             /* 先让 Hero 占好高度，位置才准 */
+    const sec = jump.id && document.getElementById(jump.id);
+    const y = (sec ? sec.getBoundingClientRect().top + scrollY : 0) + jump.y;
+    lenis.scrollTo(Math.max(0, Math.min(y, ScrollTrigger.maxScroll(window))), { immediate: true, force: true });
+    ScrollTrigger.update();
+    /* 跟手的缓冲动画直接走完，不然会看到底色和文字从头变一遍 */
+    ScrollTrigger.getAll().forEach(t => { const tw = t.getTween && t.getTween(); if (tw) tw.progress(1); });
+    document.querySelectorAll('[data-reveal]').forEach(el => {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('is-in');
+    });
+    void document.body.offsetHeight;                     /* 让上面的状态先生效，再显示，就不会补播动画 */
+    window.endLangJump();
+  }
+
   /* ── LANG ── EN is the default landing language (root path);
      zh-hans is addressed via ?lang= so links survive reload & sharing */
   (function initLang() {
@@ -1940,7 +1994,7 @@
       if (item && item.classList.contains('is-current')) {
         e.preventDefault();
         sw.classList.toggle('lang--opened');
-      }
+      } else if (item && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) saveLangJump();
     });
     /* 只有真有鼠标才接 hover 展开：触屏上 mouseenter 会在点击时一并触发，
        和上面那个 click 切换撞车，表现为点一下又立刻收回去 */
@@ -2069,6 +2123,7 @@
 
   /* ── 入场动画总开关 ──
      观察全页所有 [data-reveal]。 */
+  restoreLangJump();
   Motion.reveal();
 
 </script>
