@@ -1595,9 +1595,10 @@
 
   /* ── 悬停播放精华片段 ──
      停留 150ms 才开始加载，快速划过不产生流量；视频元素第一次用到时才创建。
-     触屏没有悬停、reduced-motion 不想看动态，这两种情况只显示封面。 */
+     触屏没有悬停，只有 auto 的封面会动；reduced-motion 不想看动态，一律只显示封面。
+     iPhone 省电模式不让自动播放，这时 play() 会失败，留在静态封面。 */
   function attachClip(card, src, auto) {
-    if (!Motion.canHover || Motion.reduced) return;
+    if (Motion.reduced || (!Motion.canHover && !auto)) return;
     let v = null, timer = 0, wanted = false;
 
     function play() {
