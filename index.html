@@ -6,13 +6,8 @@
   <title>Triston Li · 李天天</title>
   <link rel="preload" href="fonts/Nohemi-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/Nohemi-Medium.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- 首屏一起亮相要等的文件，提前下载 -->
+  <!-- 首屏先等唱片，所以只提前下载唱片要用的；封面、视频、背面的黄标都排在后面 -->
   <link rel="preload" href="hero/vinyl-label-pink.webp" as="image" fetchpriority="high">
-  <link rel="preload" href="hero/vinyl-label-butter.webp" as="image" fetchpriority="high">
-  <link rel="preload" href="hero/hero-01.jpg" as="image">
-  <link rel="preload" href="hero/hero-02.jpg" as="image">
-  <link rel="preload" href="hero/hero-03.jpg" as="image">
-  <link rel="preload" href="hero/hero-04.jpg" as="image">
   <!-- 动效系统：缓动变量 + 入场动画。必须同步放在 head，
        因为入场元素初始是 opacity:0，这个文件晚到一帧就会闪一下 -->
   <link rel="stylesheet" href="motion.css?v=20261227">
@@ -26,7 +21,7 @@
         sessionStorage.removeItem('langJump');
       } catch (e) {}
       if (!jump || Date.now() - jump.at > 15000) {
-        root.classList.add('hero-wait');       /* 唱片和封面先藏着，备齐了一起淡入，见 HERO_INTRO */
+        root.classList.add('hero-wait');       /* 唱片先藏着，备好了再淡入，见 HERO_INTRO */
         return;
       }
       window.LANG_JUMP = jump;
@@ -259,7 +254,7 @@
 
     /* 首屏亮相：没备齐之前只有白底和标题 */
     .vinyl-wrap, #vinyl3d, .card video { transition: opacity 0.9s cubic-bezier(.33,1,.68,1); }
-    .hero-wait .card video, .card:not(.is-ready) video { opacity: 0; }
+    .card:not(.is-ready) video { opacity: 0; }
     .hero-wait .vinyl-wrap, .hero-wait #vinyl3d { opacity: 0.001; }   /* 不写 0：让浏览器先在暗处画好，淡入第一下才不卡 */
     /* 中文标题要等脚本换成图形，之前不显示，免得先闪一下系统字体 */
     .hero-corner-title [data-lang="zh-hans"] { transition: opacity 0.4s ease-out; }
@@ -855,7 +850,7 @@
     #vinyl3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   </style>
   <link rel="modulepreload" href="vendor/three.min.js">
-  <link rel="modulepreload" href="vinyl-3d.js?v=20261229">
+  <link rel="modulepreload" href="vinyl-3d.js?v=20261229b">
 </head>
 <body class="lang-en">
 
@@ -905,16 +900,16 @@
 <section class="hero-stage" id="heroStage">
   <div class="hero-cards" id="heroCards">
     <div class="card card-1">
-      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" poster="hero/hero-01.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" data-poster="hero/hero-01.webp" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-2">
-      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" poster="hero/hero-02.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" data-poster="hero/hero-02.webp" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-3">
-      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" poster="hero/hero-03.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" data-poster="hero/hero-03.webp" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-4">
-      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" poster="hero/hero-04.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" data-poster="hero/hero-04.webp" autoplay muted loop playsinline></video>
     </div>
   </div>
 
@@ -1357,12 +1352,12 @@
   }
 
   /* ── 首屏亮相 ──
-     唱片（3D 版）和四张封面都备齐了，一起淡入；视频和品牌 logo 等亮相之后才开始下载，不抢网速。
-     打开 CAP 毫秒后 3D 版还没好，就不等它了，用摆正的平面唱片，看得见的时候不再换；
-     封面最多等到 LAST 毫秒，没到的之后各自淡入。
+     唱片（3D 版）一好就淡入，不等别的。然后才下载四张封面，到齐了一起淡入；
+     最后才是视频和品牌 logo。这样唱片独享网速。
+     打开 CAP 毫秒后 3D 版还没好，就不等它了，用摆正的平面唱片，看得见的时候不再换。
      等的时候往下滚了，也立刻亮相。 */
   const HERO_INTRO = window.HERO_INTRO = (() => {
-    const CAP = 5000, LAST = 8000, root = document.documentElement;
+    const CAP = 4000, root = document.documentElement;
     const intro = { waiting: root.classList.contains('hero-wait') };
     let shown;
     intro.shown = new Promise(ok => { shown = ok; });
@@ -1372,8 +1367,6 @@
       img.src = src;
     });
     const label = loaded(document.getElementById('vinylDisc').getAttribute('src'));
-    const posters = Promise.all(cards.map(card =>
-      loaded(card.querySelector('video').getAttribute('poster')).then(() => card.classList.add('is-ready'))));
     const vinyl3D = new Promise(ok => { intro.vinylReady = ok; });   /* vinyl-3d.js 好了或失败了都会叫一声 */
 
     function show() {
@@ -1383,10 +1376,14 @@
       /* 3D 画布刚从 display:none 出来，先让"透明"生效一次，否则会直接蹦出来 */
       document.querySelectorAll('.vinyl-wrap, #vinyl3d').forEach(el => void getComputedStyle(el).opacity);
       root.classList.remove('hero-wait');
-      setTimeout(() => {
-        cards.forEach(card => { const v = card.querySelector('video'); v.src = v.dataset.src; });
-        shown();
-      }, root.classList.contains('lang-jump') ? 0 : 900);              /* 淡入时别让视频解码来抢 */
+      const videos = cards.map(card => card.querySelector('video'));
+      Promise.all(videos.map(v => loaded(v.dataset.poster).then(() => { v.poster = v.dataset.poster; }))).then(() => {
+        cards.forEach(card => card.classList.add('is-ready'));
+        setTimeout(() => {
+          videos.forEach(v => { v.src = v.dataset.src; });
+          shown();
+        }, root.classList.contains('lang-jump') ? 0 : 900);            /* 淡入时别让视频解码来抢 */
+      });
     }
     const onScroll = () => { if (scrollY > 4) show(); };
 
@@ -1398,10 +1395,9 @@
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 50)));
         setTimeout(ok, 600);
       });
-      Promise.all([vinyl3D, label, posters]).then(drawn).then(show);
+      Promise.all([vinyl3D, label]).then(drawn).then(show);
       const after = ms => new Promise(ok => setTimeout(ok, Math.max(0, ms - performance.now())));
-      Promise.all([after(CAP), label, posters]).then(drawn).then(show);
-      Promise.all([after(LAST), label]).then(drawn).then(show);
+      Promise.all([after(CAP), label]).then(drawn).then(show);
     }
     return intro;
   })();
@@ -2282,6 +2278,6 @@
   Motion.reveal();
 
 </script>
-<script type="module" src="vinyl-3d.js?v=20261229"></script>
+<script type="module" src="vinyl-3d.js?v=20261229b"></script>
 </body>
 </html>

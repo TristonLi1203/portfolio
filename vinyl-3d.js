@@ -148,12 +148,13 @@ async function boot() {
   tilt.add(turn); turn.add(disc); scene.add(tilt);
 
   /* 两面的唱片标：正面柔粉，背面奶油黄 */
-  const [label, labelB] = await Promise.all(['pink', 'butter'].map(c =>
-    new THREE.TextureLoader().setCrossOrigin(undefined).loadAsync(`hero/vinyl-label-${c}.webp`)));
-  for (const t of [label, labelB]) {
+  const loadLabel = async c => {
+    const t = await new THREE.TextureLoader().setCrossOrigin(undefined).loadAsync(`hero/vinyl-label-${c}.webp`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  }
+    return t;
+  };
+  const label = await loadLabel('pink');
 
   const uniforms = {
     uLabel: { value: label }, uHole: { value: HOLE },
@@ -162,7 +163,9 @@ async function boot() {
   };
   const faceMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true });
   const backMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true,
-    uniforms: { ...uniforms, uLabel: { value: labelB } } });
+    uniforms: { ...uniforms, uLabel: { value: label } } });
+  /* 背面要翻过去才看得见，等首屏亮相后再下载；没下好之前先用粉色的 */
+  window.HERO_INTRO.shown.then(() => loadLabel('butter')).then(t => { backMat.uniforms.uLabel.value = t; }, () => {});
   const T = CFG.thickness / 2, EDGE = .985;
   const faceGeo = new THREE.CircleGeometry(EDGE, 192);
   const front = new THREE.Mesh(faceGeo, faceMat); front.position.z = T;
