@@ -6,6 +6,13 @@
   <title>Triston Li · 李天天</title>
   <link rel="preload" href="fonts/Nohemi-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/Nohemi-Medium.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- 首屏一起亮相要等的文件，提前下载 -->
+  <link rel="preload" href="hero/vinyl-label-pink.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="hero/vinyl-label-butter.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="hero/hero-01.jpg" as="image">
+  <link rel="preload" href="hero/hero-02.jpg" as="image">
+  <link rel="preload" href="hero/hero-03.jpg" as="image">
+  <link rel="preload" href="hero/hero-04.jpg" as="image">
   <!-- 动效系统：缓动变量 + 入场动画。必须同步放在 head，
        因为入场元素初始是 opacity:0，这个文件晚到一帧就会闪一下 -->
   <link rel="stylesheet" href="motion.css?v=20261227">
@@ -18,7 +25,10 @@
         jump = JSON.parse(sessionStorage.getItem('langJump'));
         sessionStorage.removeItem('langJump');
       } catch (e) {}
-      if (!jump || Date.now() - jump.at > 15000) return;
+      if (!jump || Date.now() - jump.at > 15000) {
+        root.classList.add('hero-wait');       /* 唱片和封面先藏着，备齐了一起淡入，见 HERO_INTRO */
+        return;
+      }
       window.LANG_JUMP = jump;
       root.style.backgroundColor = jump.bg;
       root.classList.add('lang-jump');
@@ -246,6 +256,14 @@
       isolation: isolate;    /* 卡片的 z-index 关在 Hero 里，不会浮到作品墙上面 */
       overflow: hidden;
     }
+
+    /* 首屏亮相：没备齐之前只有白底和标题 */
+    .vinyl-wrap, #vinyl3d, .card video { transition: opacity 0.9s cubic-bezier(.33,1,.68,1); }
+    .hero-wait .card video, .card:not(.is-ready) video { opacity: 0; }
+    .hero-wait .vinyl-wrap, .hero-wait #vinyl3d { opacity: 0.001; }   /* 不写 0：让浏览器先在暗处画好，淡入第一下才不卡 */
+    /* 中文标题要等脚本换成图形，之前不显示，免得先闪一下系统字体 */
+    .hero-corner-title [data-lang="zh-hans"] { transition: opacity 0.4s ease-out; }
+    .zh-wait .hero-corner-title [data-lang="zh-hans"] { opacity: 0; }
 
     .hero-cards {
       position: absolute; inset: 0;
@@ -810,11 +828,12 @@
     #vinyl3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   </style>
   <link rel="modulepreload" href="vendor/three.min.js">
+  <link rel="modulepreload" href="vinyl-3d.js?v=20261229">
 </head>
 <body class="lang-en">
 
 <!-- NAV -->
-<nav id="mainNav">
+<nav id="mainNav" class="on-light">
   <a href="#" class="nav-logo" data-press="dim">Triston Li</a>
   <div class="nav-right">
     <div class="lang" id="langSwitch">
@@ -826,6 +845,15 @@
     </button>
   </div>
 </nav>
+<!-- 语言在第一次画出页面之前就定好，不然中文版会先闪一下英文。交互在底部的 LANG 部分 -->
+<script>
+  (function () {
+    var zh = new URLSearchParams(location.search).get('lang') === 'zh-hans';
+    document.body.className = zh ? 'lang-zh-hans' : 'lang-en';
+    document.documentElement.classList.toggle('zh-wait', zh);
+    document.querySelector('.lang-item[data-code="' + (zh ? 'zh-hans' : 'en') + '"]').classList.add('is-current');
+  })();
+</script>
 
 <div class="hamburger-menu" id="hamburgerMenu">
   <a href="#work" onclick="closeMenu()">
@@ -850,16 +878,16 @@
 <section class="hero-stage" id="heroStage">
   <div class="hero-cards" id="heroCards">
     <div class="card card-1">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" poster="hero/hero-01.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-01.mp4" poster="hero/hero-01.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-2">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" poster="hero/hero-02.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-02.mp4" poster="hero/hero-02.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-3">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" poster="hero/hero-03.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-03.mp4" poster="hero/hero-03.jpg" autoplay muted loop playsinline></video>
     </div>
     <div class="card card-4">
-      <video src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" poster="hero/hero-04.jpg" autoplay muted loop playsinline></video>
+      <video data-src="https://tristonli-portfolio-video.oss-cn-guangzhou.aliyuncs.com/hero/herovideo-04.mp4" poster="hero/hero-04.jpg" autoplay muted loop playsinline></video>
     </div>
   </div>
 
@@ -1254,7 +1282,7 @@
     /* 镜头距离 + 孔后面的纵深：视频从更远处迎面而来，和镜头的前进连成一口气 */
     vinyl.cam.d = DOLLY.D0;
     gsap.set('#heroCards', { scale: 1 });
-    navFlipAt = 0.68;
+    navFlipAt = 0.52 / heroTl.duration();   /* 平面唱片版：底色变黑变到一半时 */
     if (dolly) {
       navFlipAt = (cover + 0.02) / heroTl.duration();
       const FAR = 0.55, till = 0.74;
@@ -1280,6 +1308,56 @@
     gsap.to(scrollNudgeEl, { opacity: 0, duration: 0.3, overwrite: true });
     scrollNudgeEl.classList.remove('is-visible');
   }
+
+  /* ── 首屏亮相 ──
+     唱片（3D 版）和四张封面都备齐了，一起淡入；视频和品牌 logo 等亮相之后才开始下载，不抢网速。
+     打开 CAP 毫秒后 3D 版还没好，就不等它了，用摆正的平面唱片，看得见的时候不再换；
+     封面最多等到 LAST 毫秒，没到的之后各自淡入。
+     等的时候往下滚了，也立刻亮相。 */
+  const HERO_INTRO = window.HERO_INTRO = (() => {
+    const CAP = 5000, LAST = 8000, root = document.documentElement;
+    const intro = { waiting: root.classList.contains('hero-wait') };
+    let shown;
+    intro.shown = new Promise(ok => { shown = ok; });
+    const loaded = src => new Promise(ok => {
+      const img = new Image();
+      img.onload = img.onerror = ok;
+      img.src = src;
+    });
+    const label = loaded(document.getElementById('vinylDisc').getAttribute('src'));
+    const posters = Promise.all(cards.map(card =>
+      loaded(card.querySelector('video').getAttribute('poster')).then(() => card.classList.add('is-ready'))));
+    const vinyl3D = new Promise(ok => { intro.vinylReady = ok; });   /* vinyl-3d.js 好了或失败了都会叫一声 */
+
+    function show() {
+      if (intro.done) return;
+      intro.done = true; intro.waiting = false;
+      window.removeEventListener('scroll', onScroll);
+      /* 3D 画布刚从 display:none 出来，先让"透明"生效一次，否则会直接蹦出来 */
+      document.querySelectorAll('.vinyl-wrap, #vinyl3d').forEach(el => void getComputedStyle(el).opacity);
+      root.classList.remove('hero-wait');
+      setTimeout(() => {
+        cards.forEach(card => { const v = card.querySelector('video'); v.src = v.dataset.src; });
+        shown();
+      }, root.classList.contains('lang-jump') ? 0 : 900);              /* 淡入时别让视频解码来抢 */
+    }
+    const onScroll = () => { if (scrollY > 4) show(); };
+
+    if (!intro.waiting || scrollY > 4) show();
+    else {
+      window.addEventListener('scroll', onScroll, { passive: true });
+      /* 先在暗处画两帧再亮相；页面在后台时没有帧，用计时兜底 */
+      const drawn = () => new Promise(ok => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 50)));
+        setTimeout(ok, 600);
+      });
+      Promise.all([vinyl3D, label, posters]).then(drawn).then(show);
+      const after = ms => new Promise(ok => setTimeout(ok, Math.max(0, ms - performance.now())));
+      Promise.all([after(CAP), label, posters]).then(drawn).then(show);
+      Promise.all([after(LAST), label]).then(drawn).then(show);
+    }
+    return intro;
+  })();
 
   var editMode = false;   /* 摆位模式（按 E），下面多处要读 */
   let heroST;
@@ -1771,7 +1849,8 @@
       if (i) track.setAttribute('aria-hidden', 'true');
       BRANDS.forEach(b => {
         const img = new Image();
-        img.src = b.src; img.alt = i ? '' : b.name;
+        img.alt = i ? '' : b.name;
+        HERO_INTRO.shown.then(() => { img.src = b.src; });   /* 让首屏先下载 */
         img.style.setProperty('--h', b.h);
         track.appendChild(img);
       });
@@ -1783,19 +1862,22 @@
 
   /* Recompute on resize */
   let resizeTimer;
+  function rebuildTriggers() {
+    clearTimeout(resizeTimer);
+    if (editMode) { enterEditMode(); return; }
+    /* 拆掉 pin 的瞬间页面会变短，靠下的位置会被浏览器往上推；重建后送回原处 */
+    const y = scrollY;
+    ScrollTrigger.getAll().forEach(t => t.kill());
+    createHeroTriggers();
+    createInvertTrigger();
+    createTextReveals();
+    ScrollTrigger.refresh();
+    if (Math.abs(scrollY - y) > 1) lenis.scrollTo(y, { immediate: true, force: true });
+  }
+  HERO_INTRO.rebuild = rebuildTriggers;   /* 换成 3D 唱片时要当场重建：重建会挪动首屏，淡入到一半挪会断 */
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (editMode) { enterEditMode(); return; }
-      /* 拆掉 pin 的瞬间页面会变短，靠下的位置会被浏览器往上推；重建后送回原处 */
-      const y = scrollY;
-      ScrollTrigger.getAll().forEach(t => t.kill());
-      createHeroTriggers();
-      createInvertTrigger();
-      createTextReveals();
-      ScrollTrigger.refresh();
-      if (Math.abs(scrollY - y) > 1) lenis.scrollTo(y, { immediate: true, force: true });
-    }, 200);
+    resizeTimer = setTimeout(rebuildTriggers, 200);
   });
 
   /* ── LAYOUT EDIT MODE (press E) ── */
@@ -2121,12 +2203,14 @@
     });
   })();
 
+  document.documentElement.classList.remove('zh-wait');
+
   /* ── 入场动画总开关 ──
      观察全页所有 [data-reveal]。 */
   restoreLangJump();
   Motion.reveal();
 
 </script>
-<script type="module" src="vinyl-3d.js?v=20261228b"></script>
+<script type="module" src="vinyl-3d.js?v=20261229"></script>
 </body>
 </html>

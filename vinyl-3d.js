@@ -149,7 +149,7 @@ async function boot() {
 
   /* 两面的唱片标：正面柔粉，背面奶油黄 */
   const [label, labelB] = await Promise.all(['pink', 'butter'].map(c =>
-    new THREE.TextureLoader().loadAsync(`hero/vinyl-label-${c}.webp`)));
+    new THREE.TextureLoader().setCrossOrigin(undefined).loadAsync(`hero/vinyl-label-${c}.webp`)));
   for (const t of [label, labelB]) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -407,32 +407,23 @@ async function boot() {
     on = v;
     if (!v) stage.classList.remove('is-side-b');            // CSS 版只有粉色这一面
     window.HERO_3D = v;                                     // 两版的滚动动画不同，切换时重建
-    window.dispatchEvent(new Event('resize'));
+    window.HERO_INTRO.rebuild();
     canvas.style.display = v ? 'block' : 'none';
     wrap.style.visibility = v ? 'hidden' : '';
     sync();
   }
 
-  /* 从 CSS 版换到 3D 版：只在页面顶部或首屏已滚出去时换，滚到一半换会跳一下 */
+  /* 从 CSS 版换到 3D 版：只在看不见的时候换——首屏还没亮相，或穿孔动画已经整个放完 */
+  const intro = window.HERO_INTRO;
   function swap() {
-    const y = window.scrollY;
-    if (y > 4 && stage.getBoundingClientRect().bottom > 0) return false;
+    if (!(intro.waiting && window.scrollY <= 4) && window.scrollY < heroST.end) return false;
     window.removeEventListener('scroll', swap);
     frame(performance.now());
     set3D(true);
-    if (y <= 4 && !reduced) {                               // 3D 版完全显出来之后再撤掉 CSS 版，中间不会透
-      wrap.style.visibility = '';
-      const fade = canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
-      const cut = () => { if (window.scrollY > 4) fade.finish(); };   // 过渡没完就开始滚，立刻换完
-      window.addEventListener('scroll', cut, { passive: true });
-      fade.finished.finally(() => {
-        window.removeEventListener('scroll', cut);
-        if (on) wrap.style.visibility = 'hidden';
-      });
-    }
     return true;
   }
   if (!swap()) window.addEventListener('scroll', swap, { passive: true });
 }
 
-boot().catch(err => console.warn('3D 黑胶没加载成功，继续用 CSS 版：', err));
+boot().catch(err => console.warn('3D 黑胶没加载成功，继续用 CSS 版：', err))
+  .then(() => window.HERO_INTRO.vinylReady());
