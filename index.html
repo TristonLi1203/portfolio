@@ -745,9 +745,9 @@
     .contact-note { max-width: 34ch; font-size: 15px; line-height: 1.65; color: var(--ink-mid); }
     .contact-cols {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto; grid-auto-flow: column;   /* 先排满左列再排右列，左右两行对齐 */
       gap: 24px 48px; padding-top: 26px; align-items: start;
     }
-    .contact-col { display: grid; gap: 24px; }
     .contact-platform { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
     .contact-link {
       appearance: none; border: 0; background: none; padding: 0; font: inherit; text-align: left;
@@ -846,7 +846,7 @@
       .about-section { padding: 64px 16px 0; }
       .contact-section { padding: 92px 16px 40px; }
       footer { padding: 20px 16px; }
-      .contact-cols { grid-template-columns: 1fr; }
+      .contact-cols { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
       .contact-headline { font-size: clamp(30px, 8.6vw, 44px); }
     }
   </style>
@@ -1030,36 +1030,32 @@
       </p>
     </div>
     <div class="contact-cols">
-      <div class="contact-col">
-        <div data-reveal>
-          <span class="contact-platform"><span data-lang="zh-hans">服务</span><span data-lang="en">Services</span></span>
-          <span class="contact-value"><span data-lang="zh-hans">剪辑 · 声音设计 · 调色</span><span data-lang="en">Editing · Sound Design · Color Grading</span></span>
-        </div>
-        <div data-reveal>
-          <span class="contact-platform"><span data-lang="zh-hans">邮箱</span><span data-lang="en">Email</span></span>
-          <a class="contact-link" href="mailto:tientienli@outlook.com" data-press="dim">
-            <span class="contact-value">tientienli@outlook.com</span>
-            <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
-          </a>
-        </div>
-        <div data-reveal>
-          <span class="contact-platform"><span data-lang="zh-hans">微信</span><span data-lang="en">WeChat</span></span>
-          <!-- 微信号没有可跳转的地址，点一下复制 -->
-          <button type="button" class="contact-link" data-copy="triston2018" data-press="dim">
-            <span class="contact-value">triston2018</span>
-            <span class="copy-tag" aria-live="polite"><span class="todo"><span data-lang="zh-hans">复制</span><span data-lang="en">Copy</span></span><span class="done"><span data-lang="zh-hans">已复制</span><span data-lang="en">Copied</span></span></span>
-          </button>
-        </div>
+      <div data-reveal>
+        <span class="contact-platform"><span data-lang="zh-hans">服务</span><span data-lang="en">Services</span></span>
+        <span class="contact-value"><span data-lang="zh-hans">剪辑 · 声音设计 · 调色</span><span data-lang="en">Editing · Sound Design · Color Grading</span></span>
       </div>
-      <div class="contact-col">
-        <div data-reveal>
-          <span class="contact-platform"><span data-lang="zh-hans">小红书</span><span data-lang="en">Rednote</span></span>
-          <a class="contact-link" href="https://www.xiaohongshu.com/user/profile/5fa14dbe0000000001008c3b"
-             target="_blank" rel="noopener noreferrer" data-press="dim">
-            <span class="contact-value">Triston</span>
-            <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
-          </a>
-        </div>
+      <div data-reveal>
+        <span class="contact-platform"><span data-lang="zh-hans">邮箱</span><span data-lang="en">Email</span></span>
+        <a class="contact-link" href="mailto:tientienli@outlook.com" data-press="dim">
+          <span class="contact-value">tientienli@outlook.com</span>
+          <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
+        </a>
+      </div>
+      <div data-reveal>
+        <span class="contact-platform"><span data-lang="zh-hans">小红书</span><span data-lang="en">Rednote</span></span>
+        <a class="contact-link" href="https://www.xiaohongshu.com/user/profile/5fa14dbe0000000001008c3b"
+           target="_blank" rel="noopener noreferrer" data-press="dim">
+          <span class="contact-value">Triston</span>
+          <svg class="contact-arrow" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l7-7M3 1.5h5.5V7"/></svg>
+        </a>
+      </div>
+      <div data-reveal>
+        <span class="contact-platform"><span data-lang="zh-hans">微信</span><span data-lang="en">WeChat</span></span>
+        <!-- 微信号没有可跳转的地址，点一下复制 -->
+        <button type="button" class="contact-link" data-copy="triston2018" data-press="dim">
+          <span class="contact-value">triston2018</span>
+          <span class="copy-tag" aria-live="polite"><span class="todo"><span data-lang="zh-hans">复制</span><span data-lang="en">Copy</span></span><span class="done"><span data-lang="zh-hans">已复制</span><span data-lang="en">Copied</span></span></span>
+        </button>
       </div>
     </div>
   </div>
